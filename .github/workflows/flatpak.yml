@@ -1,0 +1,134 @@
+# Pacote Flatpak e site GitHub Pages do LogiDock.
+#
+# - Em todo envio: monta o repositorio Flatpak (com uma chave descartavel, se o
+#   segredo FLATPAK_GPG_KEY nao estiver configurado) e deixa LogiDock.flatpak como
+#   artefato, para testar.
+# - Na branch main (push ou workflow_dispatch) e em tags "v*": publica o site
+#   (index.html, logidock.svg, img/*) no GitHub Pages (branch gh-pages).
+# - Quando o segredo FLATPAK_GPG_KEY esta configurado: assina o repositorio com a
+#   chave do projeto e publica tambem site/repo, .flatpakref, .flatpakrepo e
+#   LogiDock.flatpak no GitHub Pages (com atualizacao automatica pelo Flatpak).
+#   Em tags "v*", anexa LogiDock.flatpak tambem ao Release do GitHub.
+name: Flatpak
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  APP_ID: io.github.kassiobraga.LogiDock
+  MANIFESTO: flatpak/io.github.kassiobraga.LogiDock.yml
+  RAMO: stable
+  URL_SITE: https://kassiobraga.github.io/logidock
+  RUNTIME_REPO: https://dl.flathub.org/repo/flathub.flatpakrepo
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-49
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chave de assinatura
+        env:
+          CHAVE: ${{ secrets.FLATPAK_GPG_KEY }}
+        run: |
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -p -m 700 "$GNUPGHOME"
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          if [ -n "$CHAVE" ]; then
+            printf '%s\n' "$CHAVE" | gpg --batch --import
+            echo "CHAVE_REAL=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Segredo FLATPAK_GPG_KEY ausente: usando chave descartavel (somente o site sera publicado no Pages; configure FLATPAK_GPG_KEY para publicar o repositorio Flatpak assinado)."
+            gpg --batch --pinentry-mode loopback --passphrase '' \
+              --quick-gen-key "LogiDock teste <teste@invalid>" rsa4096 sign never
+            echo "CHAVE_REAL=0" >> "$GITHUB_ENV"
+          fi
+          ID=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')
+          echo "CHAVE_ID=$ID" >> "$GITHUB_ENV"
+          gpg --export "$ID" > "$RUNNER_TEMP/chave.gpg"
+
+      - name: Construir e assinar o repositorio
+        run: |
+          mkdir -p site
+          flatpak remote-add --user --if-not-exists flathub "$RUNTIME_REPO"
+          flatpak-builder --user --install-deps-from=flathub --disable-rofiles-fuse \
+            --force-clean --default-branch="$RAMO" \
+            --repo=site/repo --gpg-sign="$CHAVE_ID" --gpg-homedir="$GNUPGHOME" \
+            build-dir "$MANIFESTO"
+          flatpak build-update-repo --title="LogiDock" --default-branch="$RAMO" \
+            --gpg-sign="$CHAVE_ID" --gpg-homedir="$GNUPGHOME" \
+            --generate-static-deltas --prune site/repo
+
+      - name: Arquivo instalavel e links de instalacao
+        run: |
+          # O pacote aponta para o repositorio: quem instala por ele tambem recebe atualizacoes.
+          # Sem FLATPAK_GPG_KEY, apenas o bundle de teste (artefato) e gerado e o site e publicado sem repo assinado.
+          if [ "$CHAVE_REAL" = 1 ]; then
+            flatpak build-bundle --runtime-repo="$RUNTIME_REPO" --repo-url="$URL_SITE/repo/" \
+              --gpg-keys="$RUNNER_TEMP/chave.gpg" site/repo LogiDock.flatpak "$APP_ID" "$RAMO"
+            CHAVE_B64=$(base64 -w0 "$RUNNER_TEMP/chave.gpg")
+            cat > "site/$APP_ID.flatpakref" <<EOF
+          [Flatpak Ref]
+          Name=$APP_ID
+          Branch=$RAMO
+          Title=LogiDock
+          IsRuntime=false
+          Url=$URL_SITE/repo/
+          SuggestRemoteName=logidock
+          Homepage=https://github.com/kassiobraga/logidock
+          RuntimeRepo=$RUNTIME_REPO
+          GPGKey=$CHAVE_B64
+          EOF
+            cat > site/logidock.flatpakrepo <<EOF
+          [Flatpak Repo]
+          Title=LogiDock
+          Url=$URL_SITE/repo/
+          Homepage=https://github.com/kassiobraga/logidock
+          Comment=Repositorio do LogiDock
+          GPGKey=$CHAVE_B64
+          EOF
+            cp LogiDock.flatpak site/LogiDock.flatpak
+          else
+            flatpak build-bundle --runtime-repo="$RUNTIME_REPO" site/repo LogiDock.flatpak "$APP_ID" "$RAMO"
+            rm -rf site/repo
+          fi
+          cp flatpak/site/index.html site/index.html
+          cp data/logidock.svg site/logidock.svg
+          mkdir -p site/img
+          if compgen -G "docs/captura-*.png" >/dev/null; then
+            cp docs/captura-*.png site/img/
+          fi
+          touch site/.nojekyll
+
+      - name: Guardar o pacote (teste)
+        uses: actions/upload-artifact@v4
+        with:
+          name: LogiDock-x86_64.flatpak
+          path: LogiDock.flatpak
+
+      - name: Publicar no GitHub Pages
+        if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/main')
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./site
+          publish_branch: gh-pages
+          force_orphan: true
+          enable_jekyll: false
+          commit_message: "Publicar site e Flatpak: ${{ github.ref_name }}"
+
+      - name: Anexar ao release
+        if: env.CHAVE_REAL == '1' && startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: LogiDock.flatpak

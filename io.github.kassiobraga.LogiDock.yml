@@ -1,19 +1,45 @@
+# Pacote Flatpak do LogiDock. Tudo o que o app usa vai dentro dele: o runtime do
+# GNOME traz Python, GTK 4, libadwaita, PyGObject e librsvg.
+#
+# Construir e instalar localmente:
+#   flatpak-builder --user --install --force-clean build-dir io.github.kassiobraga.LogiDock.yml
 id: io.github.kassiobraga.LogiDock
 runtime: org.gnome.Platform
-runtime-version: '50'
+runtime-version: '49'
 sdk: org.gnome.Sdk
 command: logidock
-
 finish-args:
   - --share=ipc
   - --socket=fallback-x11
   - --socket=wayland
+  # Acesso a /dev/hidraw* (teclado G213) e /dev/video* (webcam V4L2).
   - --device=all
+  # Comunicacao D-Bus com o ratbagd no sistema (mouse G102/G203).
   - --system-talk-name=org.freedesktop.ratbag1
-
+  # Com driver NVIDIA, os renderizadores GL e Vulkan do GTK podem falhar no sandbox.
+  # O LogiDock desenha silhuetas 2D vetoriais, entao o Cairo garante abertura segura.
+  - --env=GSK_RENDERER=cairo
 modules:
   - name: logidock
-    buildsystem: meson
+    buildsystem: simple
+    build-commands:
+      - install -d ${FLATPAK_DEST}/share/logidock
+      - cp -R logidock ${FLATPAK_DEST}/share/logidock/logidock
+      - find ${FLATPAK_DEST}/share/logidock -name __pycache__ -type d -prune -exec rm -rf {} +
+      - printf '#!/bin/sh\nPYTHONPATH="%s${PYTHONPATH:+:$PYTHONPATH}" exec python3 -m logidock.main "$@"\n'
+        "${FLATPAK_DEST}/share/logidock" > logidock.sh
+      - install -Dm755 logidock.sh ${FLATPAK_DEST}/bin/logidock
+      - sed "s|@APP_ID@|${FLATPAK_ID}|g" data/${FLATPAK_ID}.desktop.in > ${FLATPAK_ID}.desktop
+      - install -Dm644 ${FLATPAK_ID}.desktop ${FLATPAK_DEST}/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm644 data/logidock.svg ${FLATPAK_DEST}/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+      - sed "s|@APP_ID@|${FLATPAK_ID}|g" data/${FLATPAK_ID}.metainfo.xml.in > ${FLATPAK_ID}.metainfo.xml
+      - install -Dm644 ${FLATPAK_ID}.metainfo.xml ${FLATPAK_DEST}/share/metainfo/${FLATPAK_ID}.metainfo.xml
     sources:
       - type: dir
         path: .
+        skip:
+          - .git
+          - build-dir
+          - .flatpak-builder
+          - repo
+          - site

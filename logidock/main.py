@@ -33,3 +33,7 @@ class LogiDockApplication(Adw.Application):
 def main() -> int:
     app = LogiDockApplication()
     return app.run(sys.argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
