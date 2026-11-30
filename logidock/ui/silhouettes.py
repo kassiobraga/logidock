@@ -308,15 +308,22 @@ def _normalize_zones(zone_colors: list[str] | None) -> list[str]:
     return cleaned
 
 
-def _g213_key_rects() -> list[tuple[float, float, float, float]]:
-    """Return (x, y, width, height) tuples for an ANSI full-size G213 layout."""
+def _g213_key_layout() -> tuple[
+    list[tuple[float, float, float, float]],
+    list[tuple[str, float]],
+    float,
+    float,
+    list[float],
+]:
+    """Return ABNT2 full-size G213 key rects, custom L-Enter path, cluster x offsets, and y rows."""
     u = 21.8
     gap = 2.2
-    row_h = 13.4
-    x_main = 30.2
-    y_rows = [38.5, 55.5, 71.5, 87.5, 103.5, 119.5]
+    row_h = 13.2
+    x_main = 30.0
+    y_rows = [48.0, 66.5, 82.0, 97.5, 113.0, 128.5]
 
     rects: list[tuple[float, float, float, float]] = []
+    polys: list[tuple[str, float]] = []
 
     def add_row(x_start: float, y: float, widths_u: list[float], height: float = row_h) -> None:
         cursor = x_start
@@ -327,15 +334,37 @@ def _g213_key_rects() -> list[tuple[float, float, float, float]]:
             rects.append((cursor, y, w_u * u - gap, height))
             cursor += w_u * u
 
-    # Main alpha + F-row (each row = 15u)
+    # Row 0: Esc + F1..F12 (15u)
     add_row(x_main, y_rows[0], [1, -1, 1, 1, 1, 1, -0.5, 1, 1, 1, 1, -0.5, 1, 1, 1, 1])
+    # Row 1: numbers + Backspace (15u)
     add_row(x_main, y_rows[1], [1] * 13 + [2.0])
-    add_row(x_main, y_rows[2], [1.5] + [1] * 12 + [1.5])
-    add_row(x_main, y_rows[3], [1.75] + [1] * 11 + [2.25])
-    add_row(x_main, y_rows[4], [2.25] + [1] * 10 + [2.75])
+    # Row 2 & 3 (ABNT2): Tab + 12 keys; Caps + 12 keys (incl. Ç) + L-shaped Enter
+    add_row(x_main, y_rows[2], [1.5] + [1] * 12)
+    add_row(x_main, y_rows[3], [1.75] + [1] * 12)
+
+    ex0 = x_main + 13.5 * u
+    ex1 = x_main + 15.0 * u - gap
+    ex_step = x_main + 13.75 * u
+    ey0 = y_rows[2]
+    ey_mid = y_rows[2] + row_h
+    ey1 = y_rows[3] + row_h
+    enter_d = (
+        f"M {ex0 + 2:.1f} {ey0:.1f} L {ex1 - 2:.1f} {ey0:.1f} "
+        f"Q {ex1:.1f} {ey0:.1f}, {ex1:.1f} {ey0 + 2:.1f} "
+        f"L {ex1:.1f} {ey1 - 2:.1f} Q {ex1:.1f} {ey1:.1f}, {ex1 - 2:.1f} {ey1:.1f} "
+        f"L {ex_step + 2:.1f} {ey1:.1f} Q {ex_step:.1f} {ey1:.1f}, {ex_step:.1f} {ey1 - 2:.1f} "
+        f"L {ex_step:.1f} {ey_mid:.1f} L {ex0 + 2:.1f} {ey_mid:.1f} "
+        f"Q {ex0:.1f} {ey_mid:.1f}, {ex0:.1f} {ey_mid - 2:.1f} "
+        f"L {ex0:.1f} {ey0 + 2:.1f} Q {ex0:.1f} {ey0:.1f}, {ex0 + 2:.1f} {ey0:.1f} Z"
+    )
+    polys.append((enter_d, (ex0 + ex1) * 0.5))
+
+    # Row 4 (ABNT2): short LShift(1.25) + 12 keys + RShift(1.75) = 15u
+    add_row(x_main, y_rows[4], [1.25] + [1] * 12 + [1.75])
+    # Row 5: modifiers + Space(6.25u)
     add_row(x_main, y_rows[5], [1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25])
 
-    # Nav + arrow cluster (3u)
+    # Navigation + arrows cluster (3u)
     x_nav = x_main + 15 * u + 11.0
     for r in (0, 1, 2, 5):
         add_row(x_nav, y_rows[r], [1, 1, 1])
@@ -348,219 +377,289 @@ def _g213_key_rects() -> list[tuple[float, float, float, float]]:
     add_row(x_num, y_rows[3], [1, 1, 1])
     add_row(x_num, y_rows[4], [1, 1, 1])
     add_row(x_num, y_rows[5], [2.0, 1])
-    # Tall numpad '+' and 'Enter'
     rects.append((x_num + 3 * u, y_rows[2], u - gap, (y_rows[3] - y_rows[2]) + row_h))
     rects.append((x_num + 3 * u, y_rows[4], u - gap, (y_rows[5] - y_rows[4]) + row_h))
 
-    return rects
+    return rects, polys, x_nav, x_num, y_rows
 
 
 def svg_g213(
     zone_colors: list[str] | None = None,
     led_on: bool = True,
     dark: bool = True,
+    brightness: float = 1.0,
 ) -> str:
-    """Return top-down SVG silhouette of a Logitech G213 Prodigy keyboard."""
-    p = _palette(dark)
+    """Return flat 2D technical top-down SVG silhouette of a Logitech G213 Prodigy keyboard."""
     zones = _normalize_zones(zone_colors)
+    level = max(0.0, min(1.0, float(brightness)))
+    active = bool(led_on) and level > 0.01
 
-    keywell_x, keywell_y = 26.0, 35.5
-    keywell_w, keywell_h = 508.0, 100.5
-    zone_w = keywell_w / 5.0
+    body_fill = "#232327" if dark else "#EAEAEF"
+    key_fill = "#1A1A1E" if dark else "#F4F4F7"
+    palm_fill = "#1F1F23" if dark else "#E4E4EA"
+    outline = "rgba(236,236,238,0.55)" if dark else "rgba(28,28,30,0.55)"
+    detail = "rgba(236,236,238,0.30)" if dark else "rgba(28,28,30,0.30)"
+    key_stroke = "rgba(236,236,238,0.34)" if dark else "rgba(28,28,30,0.32)"
+    muted_led = "rgba(236,236,238,0.18)" if dark else "rgba(28,28,30,0.18)"
 
-    glow_defs = ""
-    zone_underlay = ""
-    if led_on:
-        glow_defs = """
-    <filter id="g213-glow" x="-10%" y="-25%" width="120%" height="150%">
+    rects, polys, x_nav, x_num, y_rows = _g213_key_layout()
+
+    # Physical 5 RGB zone boundaries across the key deck
+    z_bounds = [26.0, 126.0, 232.0, 362.0, 442.0, 534.0]
+
+    def zone_for_x(cx: float) -> int:
+        for i in range(5):
+            if cx < z_bounds[i + 1]:
+                return i
+        return 4
+
+    # Geometric Logitech G emblem above ESC (same authentic geometry as G102)
+    g_arc = "M 39 24.7 A 7.8 7.8 0 1 0 39 40.3 L 39 36.8 A 4.3 4.3 0 1 1 39 28.2 Z"
+    g_hook = "M 39.3 31.4 L 46.6 31.4 L 46.6 38.7 L 43.2 38.7 L 43.2 34.7 L 39.3 34.7 Z"
+
+    if active:
+        core_op = 0.22 + 0.78 * level
+        glow_op = (0.38 if dark else 0.26) * level
+        band_op = (0.28 if dark else 0.20) * level
+        # Clip RGB underglow strictly to the actual key blocks (no muddy glow in blank spaces)
+        defs = f"""
+  <defs>
+    <clipPath id="g213-blocks-clip">
+      <rect x="28" y="46" width="24" height="17" rx="3"/>
+      <rect x="71" y="46" width="90" height="17" rx="3"/>
+      <rect x="169" y="46" width="90" height="17" rx="3"/>
+      <rect x="267" y="46" width="90" height="17" rx="3"/>
+      <rect x="28" y="64.5" width="329" height="79.5" rx="4"/>
+      <rect x="{x_nav - 2:.1f}" y="46" width="67.5" height="17" rx="3"/>
+      <rect x="{x_nav - 2:.1f}" y="64.5" width="67.5" height="33" rx="3"/>
+      <rect x="{x_nav + 20:.1f}" y="111" width="23.5" height="18" rx="3"/>
+      <rect x="{x_nav - 2:.1f}" y="126.5" width="67.5" height="17.5" rx="3"/>
+      <rect x="{x_num - 2:.1f}" y="64.5" width="89.5" height="79.5" rx="4"/>
+    </clipPath>
+    <filter id="g213-zone-blur" x="-15%" y="-25%" width="130%" height="150%">
       <feGaussianBlur stdDeviation="5.5"/>
     </filter>
-    <clipPath id="g213-well-clip">
-      <rect x="26" y="35.5" width="508" height="100.5" rx="4"/>
-    </clipPath>"""
+    <filter id="g213-g-glow" x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="{1.6 + 1.2 * level:.2f}"/>
+    </filter>
+  </defs>"""
         bands = "\n".join(
-            f'    <rect x="{keywell_x + i * zone_w - 3:.1f}" y="{keywell_y + 1:.1f}" '
-            f'width="{zone_w + 6:.1f}" height="{keywell_h - 2:.1f}" '
-            f'fill="{zones[i]}" opacity="{"0.48" if dark else "0.40"}" filter="url(#g213-glow)"/>'
+            f'    <rect x="{z_bounds[i] - 5:.1f}" y="45" '
+            f'width="{(z_bounds[i + 1] - z_bounds[i]) + 10:.1f}" height="101" '
+            f'fill="{zones[i]}" opacity="{band_op:.3f}" filter="url(#g213-zone-blur)"/>'
             for i in range(5)
         )
-        zone_underlay = f'  <g clip-path="url(#g213-well-clip)">\n{bands}\n  </g>'
+        zone_glow = f'  <g clip-path="url(#g213-blocks-clip)">\n{bands}\n  </g>'
+        g_logo = (
+            f'  <g fill="{zones[0]}" opacity="{glow_op:.3f}" filter="url(#g213-g-glow)">\n'
+            f'    <path d="{g_arc}"/><path d="{g_hook}"/>\n'
+            f'  </g>\n'
+            f'  <g fill="{zones[0]}" opacity="{core_op:.3f}">\n'
+            f'    <path d="{g_arc}"/><path d="{g_hook}"/>\n'
+            f'  </g>'
+        )
+    else:
+        defs = ""
+        zone_glow = ""
+        g_logo = f'  <g fill="{muted_led}"><path d="{g_arc}"/><path d="{g_hook}"/></g>'
 
     keys_svg: list[str] = []
-    for kx, ky, kw, kh in _g213_key_rects():
+    for kx, ky, kw, kh in rects:
         cx = kx + kw * 0.5
-        zone_idx = min(4, max(0, int((cx - keywell_x) / zone_w)))
-        z_color = zones[zone_idx]
-        if led_on:
+        cy = ky + kh * 0.5
+        zc = zones[zone_for_x(cx)]
+        if active:
+            bar_w = 13.0 if kw > 80 else (7.5 if kw > 26 else 5.2)
             keys_svg.append(
-                f'  <rect x="{kx:.1f}" y="{ky:.1f}" width="{kw:.1f}" height="{kh:.1f}" '
-                f'rx="2.1" fill="{p.keycap}" stroke="{p.stroke}" stroke-width="0.75"/>'
-                f'<line x1="{kx + 2.4:.1f}" y1="{ky + 1.4:.1f}" '
-                f'x2="{kx + kw - 2.4:.1f}" y2="{ky + 1.4:.1f}" '
-                f'stroke="{z_color}" stroke-width="1.15" stroke-linecap="round" '
-                f'opacity="{"0.82" if dark else "0.72"}"/>'
+                f'  <rect x="{kx:.1f}" y="{ky:.1f}" width="{kw:.1f}" height="{kh:.1f}" rx="2.0" '
+                f'fill="{key_fill}" stroke="{key_stroke}" stroke-width="0.75"/>'
+                f'<line x1="{cx - bar_w * 0.5:.1f}" y1="{cy:.1f}" '
+                f'x2="{cx + bar_w * 0.5:.1f}" y2="{cy:.1f}" '
+                f'stroke="{zc}" stroke-width="1.35" stroke-linecap="round" opacity="{core_op * 0.90:.3f}"/>'
             )
         else:
             keys_svg.append(
-                f'  <rect x="{kx:.1f}" y="{ky:.1f}" width="{kw:.1f}" height="{kh:.1f}" '
-                f'rx="2.1" fill="{p.keycap}" stroke="{p.stroke}" stroke-width="0.75"/>'
+                f'  <rect x="{kx:.1f}" y="{ky:.1f}" width="{kw:.1f}" height="{kh:.1f}" rx="2.0" '
+                f'fill="{key_fill}" stroke="{key_stroke}" stroke-width="0.75"/>'
             )
 
-    # Top-right dedicated media & utility controls (Game Mode, Backlight, Media, Volume)
-    util_buttons = [
-        (398.0, 23.0, 12.0, 8.0),  # Game Mode
-        (414.0, 23.0, 12.0, 8.0),  # Backlight toggle
-    ]
-    media_buttons = [
-        (444.0, 23.0, 11.0, 8.0),  # Play/Pause
-        (457.5, 23.0, 11.0, 8.0),  # Stop
-        (471.0, 23.0, 11.0, 8.0),  # Prev
-        (484.5, 23.0, 11.0, 8.0),  # Next
-        (500.5, 23.0, 9.5, 8.0),   # Mute
-        (512.0, 23.0, 9.5, 8.0),   # Vol-
-        (523.5, 23.0, 9.5, 8.0),   # Vol+
-    ]
-    top_btns_svg = "\n".join(
-        f'  <rect x="{bx:.1f}" y="{by:.1f}" width="{bw:.1f}" height="{bh:.1f}" rx="2.5" '
-        f'fill="{p.keycap}" stroke="{p.stroke}" stroke-width="0.8"/>'
-        for bx, by, bw, bh in (util_buttons + media_buttons)
-    )
+    for pd, pcx in polys:
+        zc = zones[zone_for_x(pcx)]
+        keys_svg.append(
+            f'  <path d="{pd}" fill="{key_fill}" stroke="{key_stroke}" stroke-width="0.75" stroke-linejoin="round"/>'
+        )
+        if active:
+            keys_svg.append(
+                f'  <line x1="{pcx - 4.5:.1f}" y1="{y_rows[2] + 6.6:.1f}" '
+                f'x2="{pcx + 4.5:.1f}" y2="{y_rows[2] + 6.6:.1f}" '
+                f'stroke="{zc}" stroke-width="1.35" stroke-linecap="round" opacity="{core_op * 0.90:.3f}"/>'
+            )
 
-    # Lock indicator LEDs (Num, Caps, Scroll)
-    led_accent = zones[3] if led_on else p.muted_led
+    # 4 indicator LEDs above F9..F12 (Num, Caps, Scroll, Game Mode)
     lock_leds = "\n".join(
-        f'  <circle cx="{lx}" cy="27" r="1.6" fill="{led_accent if i == 0 else p.muted_led}"/>'
-        for i, lx in enumerate((368, 376, 384))
+        f'  <circle cx="{lx:.1f}" cy="32.5" r="1.45" fill="{outline if i == 0 else muted_led}"/>'
+        for i, lx in enumerate((276.0, 297.0, 318.0, 339.0))
     )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 190">
-  <defs>
-    <linearGradient id="g213-chassis" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="{p.raised}"/>
-      <stop offset="100%" stop-color="{p.body}"/>
-    </linearGradient>
-    <linearGradient id="g213-palm" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="{p.body}"/>
-      <stop offset="100%" stop-color="{p.raised}"/>
-    </linearGradient>{glow_defs}
-  </defs>
+    # 2 round utility buttons above Print & Pause: Game Mode + Brightness
+    util_btns = (
+        f'  <circle cx="{x_nav + 9.5:.1f}" cy="32.5" r="5.5" fill="{key_fill}" stroke="{outline}" stroke-width="1.0"/>\n'
+        f'  <circle cx="{x_nav + 53.5:.1f}" cy="32.5" r="5.5" fill="{key_fill}" stroke="{outline}" stroke-width="1.0"/>'
+    )
 
-  <!-- Grounding shadow -->
-  <rect x="16" y="16" width="528" height="164" rx="10" fill="{p.shadow}"/>
+    # Dedicated media controls above Numpad matching real G213 layout:
+    # Top row: Mute round button + Volume pill (- / +)
+    # Second row (aligned with F-row): 4 round buttons (Play/Pause, Stop, Prev, Next)
+    media_top = (
+        f'  <circle cx="{x_num + 9.5:.1f}" cy="32.5" r="5.5" fill="{key_fill}" stroke="{outline}" stroke-width="1.0"/>\n'
+        f'  <rect x="{x_num + 28.0:.1f}" y="27.4" width="54.0" height="10.2" rx="5.1" '
+        f'fill="{key_fill}" stroke="{outline}" stroke-width="1.0"/>\n'
+        f'  <line x1="{x_num + 35.0:.1f}" y1="32.5" x2="{x_num + 40.5:.1f}" y2="32.5" stroke="{detail}" stroke-width="1.1" stroke-linecap="round"/>\n'
+        f'  <line x1="{x_num + 69.5:.1f}" y1="32.5" x2="{x_num + 75.0:.1f}" y2="32.5" stroke="{detail}" stroke-width="1.1" stroke-linecap="round"/>\n'
+        f'  <line x1="{x_num + 72.25:.1f}" y1="29.75" x2="{x_num + 72.25:.1f}" y2="35.25" stroke="{detail}" stroke-width="1.1" stroke-linecap="round"/>'
+    )
+    media_row = "\n".join(
+        f'  <circle cx="{x_num + 9.5 + i * 21.8:.1f}" cy="{y_rows[0] + 6.6:.1f}" r="6.3" '
+        f'fill="{key_fill}" stroke="{key_stroke}" stroke-width="0.9"/>'
+        for i in range(4)
+    )
+    media_dots = ""
+    if active:
+        zc5 = zones[4]
+        media_dots = "\n".join(
+            f'  <circle cx="{x_num + 9.5 + i * 21.8:.1f}" cy="{y_rows[0] + 6.6:.1f}" r="1.5" '
+            f'fill="{zc5}" opacity="{core_op * 0.88:.3f}"/>'
+            for i in range(4)
+        )
 
-  <!-- Upper keyboard chassis with subtle beveled corners -->
-  <path d="M 22 14 L 538 14 L 545 21 L 545 137 L 15 137 L 15 21 Z"
-        fill="url(#g213-chassis)" stroke="{p.stroke}" stroke-width="1.3" stroke-linejoin="round"/>
+    # Cable with 3-rib strain relief exiting above Scroll Lock
+    cx_cable = x_nav + 31.5
+    cable = f"""  <!-- Cable and 3-rib strain relief above Scroll Lock -->
+  <line x1="{cx_cable:.1f}" y1="1" x2="{cx_cable:.1f}" y2="7" stroke="{outline}" stroke-width="2.2" stroke-linecap="round"/>
+  <rect x="{cx_cable - 2:.1f}" y="7" width="4" height="12" fill="{body_fill}" stroke="{outline}" stroke-width="1.2"/>
+  <rect x="{cx_cable - 5.5:.1f}" y="7.8" width="11" height="2.8" rx="1.1" fill="{body_fill}" stroke="{outline}" stroke-width="1.15"/>
+  <rect x="{cx_cable - 5.5:.1f}" y="11.8" width="11" height="2.8" rx="1.1" fill="{body_fill}" stroke="{outline}" stroke-width="1.15"/>
+  <rect x="{cx_cable - 5.5:.1f}" y="15.8" width="11" height="2.8" rx="1.1" fill="{body_fill}" stroke="{outline}" stroke-width="1.15"/>"""
 
-  <!-- Integrated contoured wrist/palm rest -->
-  <path d="M 15 137 L 545 137 L 545 162 Q 545 176 529 176 L 31 176 Q 15 176 15 162 Z"
-        fill="url(#g213-palm)" stroke="{p.stroke}" stroke-width="1.3" stroke-linejoin="round"/>
-  <line x1="16" y1="137" x2="544" y2="137" stroke="{p.recess}" stroke-width="1.6"/>
-  <line x1="16" y1="138.2" x2="544" y2="138.2" stroke="{p.highlight}" stroke-width="0.8"/>
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 206">{defs}
+{cable}
 
-  <!-- Minimal top-left Logitech G mark -->
-  <path d="M 35 24 A 3.8 3.8 0 1 0 36 27.5 L 32.5 27.5"
-        fill="none" stroke="{zones[0] if led_on else p.detail}"
-        stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Flat 2D outer chassis + integrated palm rest -->
+  <path d="M 22 19 L 538 19 Q 545 19, 545 26 L 545 149 L 15 149 L 15 26 Q 15 19, 22 19 Z"
+        fill="{body_fill}" stroke="{outline}" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M 15 149 L 545 149 L 545 186 Q 545 195, 536 195 L 24 195 Q 15 195, 15 186 Z"
+        fill="{palm_fill}" stroke="{outline}" stroke-width="1.75" stroke-linejoin="round"/>
+  <line x1="16" y1="149" x2="544" y2="149" stroke="{detail}" stroke-width="1.2"/>
 
-  <!-- Recessed keywell plate -->
-  <rect x="{keywell_x}" y="{keywell_y}" width="{keywell_w}" height="{keywell_h}" rx="4"
-        fill="{p.recess}" stroke="{p.stroke}" stroke-width="0.9"/>
+  <!-- Top-left Logitech G emblem -->
+{g_logo}
 
-  <!-- 5-zone backlit RGB underglow -->
-{zone_underlay}
-
-  <!-- Top lock LEDs & dedicated media controls -->
+  <!-- Lock LEDs, utility & dedicated media buttons -->
 {lock_leds}
-{top_btns_svg}
+{util_btns}
+{media_top}
+{media_row}
+{media_dots}
 
-  <!-- Full-size ANSI keycap grid -->
+  <!-- 5-zone backlit RGB underglow clipped to key clusters -->
+{zone_glow}
+
+  <!-- Full-size ABNT2 keycap grid -->
 {chr(10).join(keys_svg)}
 </svg>
 """
 
 
 def svg_c525(active: bool = True, dark: bool = True) -> str:
-    """Return front-facing SVG silhouette of a Logitech C525 Fold-and-Go webcam."""
-    p = _palette(dark)
-    led_fill = _MINT_ACCENT if active else p.muted_led
-    sheen_opacity = "0.55" if active else "0.22"
+    """Return flat 2D technical front-facing SVG silhouette of a Logitech C525 Fold-and-Go webcam."""
+    body_fill = "#232327" if dark else "#EAEAEF"
+    inner_fill = "#19191D" if dark else "#E1E1E7"
+    clip_fill = "#1D1D21" if dark else "#E4E4EA"
+    outline = "rgba(236,236,238,0.55)" if dark else "rgba(28,28,30,0.55)"
+    detail = "rgba(236,236,238,0.34)" if dark else "rgba(28,28,30,0.34)"
+    muted_led = "rgba(236,236,238,0.18)" if dark else "rgba(28,28,30,0.18)"
+    # Real Logitech C525 features a curved vertical amber activity LED left of the lens
+    led_color = "#F59E0B" if active else muted_led
 
-    glow_defs = ""
-    led_halo = ""
+    head_path = (
+        "M 66 24 "
+        "C 96 18, 164 18, 194 24 "
+        "Q 214 28, 216 52 "
+        "L 216 80 "
+        "Q 214 104, 194 108 "
+        "C 164 114, 96 114, 66 108 "
+        "Q 46 104, 44 80 "
+        "L 44 52 "
+        "Q 46 28, 66 24 Z"
+    )
+    led_arc = "M 74.5 50.5 Q 71.2 64.5, 74.5 78.5"
+
     if active:
-        glow_defs = """
-    <filter id="c525-led-glow" x="-80%" y="-80%" width="260%" height="260%">
-      <feGaussianBlur stdDeviation="2.4" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>"""
-        led_halo = (
-            f'<circle cx="151" cy="52" r="5" fill="{_MINT_ACCENT}" '
-            f'opacity="0.32" filter="url(#c525-led-glow)"/>'
+        defs = f"""
+  <defs>
+    <clipPath id="c525-head-clip">
+      <path d="{head_path}"/>
+    </clipPath>
+    <filter id="c525-led-glow" x="-120%" y="-40%" width="340%" height="180%">
+      <feGaussianBlur stdDeviation="3.0"/>
+    </filter>
+  </defs>"""
+        led_layer = f"""  <g clip-path="url(#c525-head-clip)">
+    <path d="{led_arc}" fill="none" stroke="{led_color}" stroke-width="7.0"
+          stroke-linecap="round" opacity="0.38" filter="url(#c525-led-glow)"/>
+    <path d="{led_arc}" fill="none" stroke="{led_color}" stroke-width="2.8"
+          stroke-linecap="round"/>
+  </g>"""
+    else:
+        defs = ""
+        led_layer = (
+            f'  <path d="{led_arc}" fill="none" stroke="{muted_led}" '
+            f'stroke-width="2.6" stroke-linecap="round"/>'
         )
 
-    # 2x4 microphone grille dot matrix on right side of camera head
+    # 5-dot staggered microphone grille right of the circular lens bezel
+    mic_pts = [(162, 57), (162, 64), (162, 71), (167.5, 60.5), (167.5, 67.5)]
     mic_dots = "\n".join(
-        f'  <circle cx="{168 + col * 6}" cy="{56 + row * 6}" r="1.25" fill="{p.recess}"/>'
-        for row in range(2)
-        for col in range(4)
+        f'  <circle cx="{mx}" cy="{my}" r="1.25" fill="{outline}"/>'
+        for mx, my in mic_pts
     )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 175">
-  <defs>
-    <linearGradient id="c525-head" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="{p.raised}"/>
-      <stop offset="100%" stop-color="{p.body}"/>
-    </linearGradient>
-    <radialGradient id="c525-glass" cx="42%" cy="38%" r="60%">
-      <stop offset="0%" stop-color="#1E2C2A"/>
-      <stop offset="55%" stop-color="#0E1113"/>
-      <stop offset="100%" stop-color="#070809"/>
-    </radialGradient>{glow_defs}
-  </defs>
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 182">{defs}
+  <!-- Symmetrical fold-and-go monitor clip base -->
+  <path d="M 74 128 L 186 128 Q 192 128, 191 135 L 188 156 Q 186 164, 175 164 L 85 164 Q 74 164, 72 156 L 69 135 Q 68 128, 74 128 Z"
+        fill="{clip_fill}" stroke="{outline}" stroke-width="1.6" stroke-linejoin="round"/>
+  <!-- Upper fold arm -->
+  <path d="M 80 115 L 180 115 Q 191 115, 192 122 L 192 126 Q 190 130, 181 130 L 79 130 Q 70 130, 68 126 L 68 122 Q 69 115, 80 115 Z"
+        fill="{body_fill}" stroke="{outline}" stroke-width="1.5" stroke-linejoin="round"/>
+  <!-- Swivel hinge stem -->
+  <rect x="115" y="108" width="30" height="12" rx="3" fill="{clip_fill}" stroke="{outline}" stroke-width="1.4"/>
 
-  <!-- Grounding shadow under clip base -->
-  <ellipse cx="130" cy="154" rx="56" ry="6" fill="{p.shadow}"/>
+  <!-- Pillowy rounded C525 camera head -->
+  <path d="{head_path}" fill="{body_fill}"/>
+{led_layer}
+  <path d="{head_path}" fill="none" stroke="{outline}" stroke-width="1.9" stroke-linejoin="round"/>
 
-  <!-- Compact folding hinge + monitor clip base -->
-  <path d="M 78 134 L 182 134 L 188 148 Q 188 153 181 153 L 79 153 Q 72 153 72 148 Z"
-        fill="{p.body}" stroke="{p.stroke}" stroke-width="1.4" stroke-linejoin="round"/>
-  <rect x="86" y="114" width="88" height="20" rx="5"
-        fill="{p.raised}" stroke="{p.stroke}" stroke-width="1.3"/>
-  <line x1="88" y1="134" x2="172" y2="134" stroke="{p.recess}" stroke-width="2"/>
+  <!-- Characteristic lower horizontal crease across front faceplate -->
+  <path d="M 48 92 C 90 97, 170 97, 212 92" fill="none" stroke="{detail}" stroke-width="1.25" stroke-linecap="round"/>
 
-  <!-- Swivel neck joint -->
-  <rect x="117" y="95" width="26" height="20" rx="4"
-        fill="{p.body}" stroke="{p.stroke}" stroke-width="1.3"/>
-  <line x1="119" y1="104" x2="141" y2="104" stroke="{p.recess}" stroke-width="1.6"/>
+  <!-- Circular lens housing (slightly left of center like real C525) -->
+  <circle cx="118" cy="64" r="30.5" fill="{inner_fill}" stroke="{outline}" stroke-width="1.6"/>
+  <circle cx="118" cy="64" r="25.5" fill="none" stroke="{detail}" stroke-width="1.0"/>
 
-  <!-- Rounded-rectangle camera head + subtle brushed bezel -->
-  <rect x="58" y="23" width="144" height="74" rx="16"
-        fill="url(#c525-head)" stroke="{p.stroke}" stroke-width="1.6"/>
-  <rect x="64" y="29" width="132" height="62" rx="12"
-        fill="none" stroke="{p.highlight}" stroke-width="1"/>
+  <!-- Iconic C525 horizontal widescreen lens window -->
+  <path d="M 98 51 C 106 48.5, 130 48.5, 138 51 C 142 58, 142 70, 138 77 C 130 79.5, 106 79.5, 98 77 C 94 70, 94 58, 98 51 Z"
+        fill="{body_fill}" stroke="{outline}" stroke-width="1.35" stroke-linejoin="round"/>
 
-  <!-- Slightly left-of-center multi-ring glass lens assembly -->
-  <circle cx="114" cy="60" r="24.5" fill="{p.recess}" stroke="{p.stroke}" stroke-width="1.3"/>
-  <circle cx="114" cy="60" r="20" fill="{p.body}" stroke="{p.highlight}" stroke-width="0.9"/>
-  <circle cx="114" cy="60" r="15.5" fill="{p.recess}" stroke="{p.stroke}" stroke-width="1"/>
-  <circle cx="114" cy="60" r="11.2" fill="url(#c525-glass)" stroke="{p.stroke}" stroke-width="0.8"/>
+  <!-- Inner optical lens rings -->
+  <circle cx="118" cy="64" r="11.5" fill="{inner_fill}" stroke="{outline}" stroke-width="1.3"/>
+  <circle cx="118" cy="64" r="6.2" fill="none" stroke="{detail}" stroke-width="1.15"/>
+  <circle cx="115.2" cy="61.2" r="1.8" fill="{outline}" opacity="0.65"/>
 
-  <!-- Optical mint sheen + glass glint -->
-  <path d="M 106.5 55.5 A 8.5 8.5 0 0 1 118.5 51.5"
-        fill="none" stroke="{_MINT_ACCENT}" stroke-width="1.6"
-        stroke-linecap="round" opacity="{sheen_opacity}"/>
-  <circle cx="118.8" cy="64.5" r="1.4" fill="#ECECEE" opacity="0.55"/>
-
-  <!-- Status LED dot beside lens -->
-  {led_halo}
-  <circle cx="151" cy="52" r="2.7" fill="{led_fill}"/>
-
-  <!-- 2x4 microphone grille dot matrix -->
+  <!-- 5-hole staggered microphone grille -->
 {mic_dots}
+
+  <!-- Subtle technical brand bar -->
+  <line x1="178" y1="64" x2="198" y2="64" stroke="{detail}" stroke-width="1.8" stroke-linecap="round"/>
 </svg>
 """
 

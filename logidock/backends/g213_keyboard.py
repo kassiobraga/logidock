@@ -77,13 +77,24 @@ def _send_packet(kb: G213Keyboard, packet: bytes) -> None:
     )
 
 
-def set_fixed_color(kb: G213Keyboard, r: int, g: int, b: int, zone: int = 0) -> None:
+def set_fixed_color(
+    kb: G213Keyboard,
+    r: int,
+    g: int,
+    b: int,
+    zone: int = 0,
+    brightness: int = 100,
+) -> None:
     """Define cor fixa. zone=0 aplica no teclado inteiro; zone=1..5 aplica por zona."""
+    scale = max(0, min(100, int(brightness))) / 100.0
+    sr = max(0, min(255, int(round(r * scale))))
+    sg = max(0, min(255, int(round(g * scale))))
+    sb = max(0, min(255, int(round(b * scale))))
     packet = bytes([
         0x11, 0xFF, 0x0C, 0x3A,
         zone & 0xFF,
         0x01,
-        r & 0xFF, g & 0xFF, b & 0xFF,
+        sr & 0xFF, sg & 0xFF, sb & 0xFF,
         0x02,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
     ])

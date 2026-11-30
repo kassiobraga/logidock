@@ -18,6 +18,11 @@
     <name>Kassio Braga</name>
   </developer>
   <releases>
+    <release version="0.2.2" date="2026-11-30">
+      <description>
+        <p>Silhuetas 2D técnicas fiéis para Logitech G102 (arco LIGHTSYNC paralelo e logo G geométrico), Logitech G213 (layout ABNT2 com 5 zonas RGB animadas ao vivo) e Webcam C525 (LED curvo âmbar, visor widescreen e controles inteligentes Auto/Manual).</p>
+      </description>
+    </release>
     <release version="0.2.1" date="2026-11-30">
       <description>
         <p>Silhueta 2D fiel ao Logitech G102, campo digitável de DPI com passos exatos de hardware, e iluminação RGB com animação ao vivo de Ciclo de cores, Respiração e controle real de brilho.</p>
