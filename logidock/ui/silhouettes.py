@@ -139,35 +139,7 @@ def svg_g102(
     outline = "rgba(236,236,238,0.55)" if dark else "rgba(28,28,30,0.55)"
     detail = "rgba(236,236,238,0.34)" if dark else "rgba(28,28,30,0.34)"
     muted_led = "rgba(236,236,238,0.16)" if dark else "rgba(28,28,30,0.16)"
-
-    if active:
-        accent = _sanitize_hex(led_hex)
-        led_opacity = 0.15 + 0.85 * level
-        glow_opacity = 0.26 * level
-        glow_defs = f"""
-  <defs>
-    <filter id="g102-glow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="{1.8 + 1.8 * level:.2f}"/>
-    </filter>
-  </defs>"""
-        led_stroke = accent
-        led_op_attr = f' opacity="{led_opacity:.3f}"'
-        arc_glow = (
-            f'\n  <path d="M 58 162 C 57 204, 74 236, 110 236 C 146 236, 163 204, 162 162"'
-            f' fill="none" stroke="{accent}" stroke-width="5.2" stroke-linecap="round"'
-            f' opacity="{glow_opacity:.3f}" filter="url(#g102-glow)"/>'
-        )
-        logo_glow = (
-            f'\n  <path d="M 116.7 195.3 A 9.5 9.5 0 1 0 119.5 202 L 111 202"'
-            f' fill="none" stroke="{accent}" stroke-width="4.4" stroke-linecap="round"'
-            f' stroke-linejoin="round" opacity="{glow_opacity:.3f}" filter="url(#g102-glow)"/>'
-        )
-    else:
-        glow_defs = ""
-        led_stroke = muted_led
-        led_op_attr = ""
-        arc_glow = ""
-        logo_glow = ""
+    muted_base = "#ECECEE" if dark else "#1C1C1E"
 
     body_path = (
         "M 103 28 "
@@ -179,6 +151,32 @@ def svg_g102(
         "C 70 246, 48 192, 48 140 "
         "C 48 112, 56.5 78, 60.8 49 "
         "Q 61.5 46.2, 64 45.1 "
+        "Z"
+    )
+
+    # Mathematically parallel inward offset (4.6px) along the lower contour of body_path
+    strip_path = (
+        "M 53.8 158.0 "
+        "C 58.9 203.8, 79.8 241.3, 110.0 241.3 "
+        "C 140.2 241.3, 161.1 203.8, 166.2 158.0"
+    )
+
+    # Geometric Logitech G emblem centered at (110, 198):
+    # left 180-degree thick arc (R=11.5, r=6.3) + right angular hook block
+    g_arc_path = (
+        "M 110 186.5 "
+        "A 11.5 11.5 0 1 0 110 209.5 "
+        "L 110 204.3 "
+        "A 6.3 6.3 0 1 1 110 191.7 "
+        "Z"
+    )
+    g_hook_path = (
+        "M 110.4 196.4 "
+        "L 121.2 196.4 "
+        "L 121.2 207.2 "
+        "L 116.2 207.2 "
+        "L 116.2 201.3 "
+        "L 110.4 201.3 "
         "Z"
     )
 
@@ -198,7 +196,77 @@ def svg_g102(
         for y in (52, 57, 62, 67, 72)
     )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 268">{glow_defs}
+    if active:
+        accent = _sanitize_hex(led_hex)
+        core_op = 0.22 + 0.78 * level
+        glow_op = (0.38 if dark else 0.28) * level
+        ambient_op = (0.16 if dark else 0.11) * level
+        blur_strip = 2.6 + 2.4 * level
+        blur_logo = 2.0 + 1.8 * level
+        defs = f"""
+  <defs>
+    <clipPath id="g102-body-clip">
+      <path d="{body_path}"/>
+    </clipPath>
+    <linearGradient id="g102-strip-fade" x1="0" y1="158" x2="0" y2="242" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="{accent}" stop-opacity="0"/>
+      <stop offset="18%" stop-color="{accent}" stop-opacity="0.72"/>
+      <stop offset="45%" stop-color="{accent}" stop-opacity="1"/>
+      <stop offset="100%" stop-color="{accent}" stop-opacity="1"/>
+    </linearGradient>
+    <radialGradient id="g102-tail-wash" cx="110" cy="238" r="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="{accent}" stop-opacity="{ambient_op:.3f}"/>
+      <stop offset="100%" stop-color="{accent}" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="g102-strip-glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="{blur_strip:.2f}"/>
+    </filter>
+    <filter id="g102-logo-glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="{blur_logo:.2f}"/>
+    </filter>
+  </defs>"""
+        rgb_layer = f"""
+  <!-- LIGHTSYNC parallel rim strip + Logitech G emblem (clipped inside shell) -->
+  <g clip-path="url(#g102-body-clip)">
+    <rect x="44" y="150" width="132" height="100" fill="url(#g102-tail-wash)"/>
+    <path d="{strip_path}" fill="none" stroke="url(#g102-strip-fade)"
+          stroke-width="6.4" stroke-linecap="round"
+          opacity="{glow_op:.3f}" filter="url(#g102-strip-glow)"/>
+    <path d="{strip_path}" fill="none" stroke="url(#g102-strip-fade)"
+          stroke-width="2.1" stroke-linecap="round" opacity="{core_op:.3f}"/>
+    <g fill="{accent}" opacity="{glow_op:.3f}" filter="url(#g102-logo-glow)">
+      <path d="{g_arc_path}"/>
+      <path d="{g_hook_path}"/>
+    </g>
+    <g fill="{accent}" opacity="{core_op:.3f}">
+      <path d="{g_arc_path}"/>
+      <path d="{g_hook_path}"/>
+    </g>
+  </g>"""
+    else:
+        defs = f"""
+  <defs>
+    <clipPath id="g102-body-clip">
+      <path d="{body_path}"/>
+    </clipPath>
+    <linearGradient id="g102-strip-muted" x1="0" y1="158" x2="0" y2="242" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="{muted_base}" stop-opacity="0"/>
+      <stop offset="22%" stop-color="{muted_base}" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="{muted_base}" stop-opacity="0.18"/>
+    </linearGradient>
+  </defs>"""
+        rgb_layer = f"""
+  <!-- LIGHTSYNC muted strip + Logitech G emblem -->
+  <g clip-path="url(#g102-body-clip)">
+    <path d="{strip_path}" fill="none" stroke="url(#g102-strip-muted)"
+          stroke-width="1.8" stroke-linecap="round"/>
+    <g fill="{muted_led}">
+      <path d="{g_arc_path}"/>
+      <path d="{g_hook_path}"/>
+    </g>
+  </g>"""
+
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 268">{defs}
   <!-- Cable and 3-rib strain relief stub -->
   <line x1="110" y1="2" x2="110" y2="10" stroke="{outline}" stroke-width="2.2" stroke-linecap="round"/>
   <rect x="108" y="10" width="4" height="19" fill="{body_fill}" stroke="{outline}" stroke-width="1.3"/>
@@ -211,8 +279,11 @@ def svg_g102(
         fill="{body_fill}" stroke="{outline}" stroke-width="1.5" stroke-linejoin="round"/>
   <rect x="44" y="127" width="10" height="25" rx="2.2" fill="{body_fill}" stroke="{outline}" stroke-width="1.5"/>
 
-  <!-- Flat 2D outer body silhouette -->
-  <path d="{body_path}" fill="{body_fill}" stroke="{outline}" stroke-width="2" stroke-linejoin="round"/>
+  <!-- Flat 2D outer body fill -->
+  <path d="{body_path}" fill="{body_fill}"/>{rgb_layer}
+
+  <!-- Crisp outer body outline on top so glow stays cleanly inside -->
+  <path d="{body_path}" fill="none" stroke="{outline}" stroke-width="2" stroke-linejoin="round"/>
 
   <!-- Diagonal L/R click seam lines -->
   <line x1="101" y1="102" x2="49.2" y2="124.1" stroke="{detail}" stroke-width="1.35" stroke-linecap="round"/>
@@ -224,13 +295,6 @@ def svg_g102(
 {treads}
   <rect x="105" y="87" width="10" height="18" rx="5" fill="none" stroke="{outline}" stroke-width="1.25"/>
   <circle cx="110" cy="96" r="1.35" fill="{outline}"/>
-
-  <!-- LIGHTSYNC U-shaped arc and G emblem -->{arc_glow}
-  <path d="M 58 162 C 57 204, 74 236, 110 236 C 146 236, 163 204, 162 162"
-        fill="none" stroke="{led_stroke}" stroke-width="2.6" stroke-linecap="round"{led_op_attr}/>{logo_glow}
-  <path d="M 116.7 195.3 A 9.5 9.5 0 1 0 119.5 202 L 111 202"
-        fill="none" stroke="{led_stroke}" stroke-width="2.4" stroke-linecap="round"
-        stroke-linejoin="round"{led_op_attr}/>
 </svg>
 """
 
