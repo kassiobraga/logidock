@@ -86,6 +86,7 @@ class KeyboardPage(Adw.PreferencesPage):
             cmd_row = Adw.ActionRow(
                 title="Instalar regra udev do LogiDock",
                 subtitle="sudo cp data/udev/99-logidock-logitech.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger",
+                use_markup=False,
             )
             perm_group.add(cmd_row)
             self.add(perm_group)
