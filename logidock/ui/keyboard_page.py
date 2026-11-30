@@ -83,10 +83,10 @@ class KeyboardPage(Adw.PreferencesPage):
                 title="Permissão de escrita necessária",
                 description="O kernel restringe /dev/hidraw* ao root. Rode este comando 1 vez no terminal para liberar o controle do G213 sem root:",
             )
-            cmd_row = Adw.ActionRow(
-                title="Instalar regra udev do LogiDock",
-                subtitle="sudo cp data/udev/99-logidock-logitech.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger",
-                use_markup=False,
+            cmd_row = Adw.ActionRow(title="Instalar regra udev do LogiDock")
+            cmd_row.set_use_markup(False)
+            cmd_row.set_subtitle(
+                "sudo cp data/udev/99-logidock-logitech.rules /etc/udev/rules.d/ && sudo udevadm control --reload-rules && sudo udevadm trigger"
             )
             perm_group.add(cmd_row)
             self.add(perm_group)
