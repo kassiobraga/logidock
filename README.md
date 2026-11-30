@@ -10,7 +10,7 @@ numa interface nativa — sem daemon pesado nem arquivos YAML.
 | ![Aba do teclado Logitech G213 no tema escuro](docs/captura-teclado.png) | ![Aba do teclado Logitech G213 no tema claro](docs/captura-teclado-claro.png) |
 | ![Aba da Webcam C525 no tema escuro](docs/captura-webcam.png) | ![Aba da Webcam C525 no tema claro](docs/captura-webcam-claro.png) |
 
-Página do projeto: [kassiobraga.github.io/logidock](https://kassiobraga.github.io/logidock)
+Site animado e demonstração interativa: [kassiobraga.github.io/logidock](https://kassiobraga.github.io/logidock/) *(projeto independente de código aberto, sem afiliação com a Logitech)*
 
 ## Recursos
 

@@ -12,7 +12,7 @@ from . import APP_NAME, VERSION
 from .backends.discovery import discover_all
 from .ui.keyboard_page import KeyboardPage
 from .ui.mouse_page import MousePage
-from .ui.silhouettes import SvgPreview, svg_mini_icon
+from .ui.silhouettes import SvgPreview, svg_brand_mark, svg_mini_icon
 from .ui.theme import apply_theme, save_dark_pref
 from .ui.webcam_page import WebcamPage
 
@@ -41,13 +41,25 @@ class LogiDockWindow(Adw.ApplicationWindow):
 
         title_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         title_box.set_margin_start(4)
-        app_lbl = Gtk.Label(label=APP_NAME)
-        app_lbl.add_css_class("titulo-app")
-        title_box.append(app_lbl)
 
-        ver_pill = Gtk.Label(label=f"v{VERSION}")
-        ver_pill.add_css_class("pill-chip")
-        title_box.append(ver_pill)
+        self._brand_icon = SvgPreview(
+            svg_brand_mark(self._dark),
+            content_width=24,
+            content_height=24,
+        )
+        self._brand_icon.set_valign(Gtk.Align.CENTER)
+        title_box.append(self._brand_icon)
+
+        wordmark = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=0)
+        wordmark.set_valign(Gtk.Align.CENTER)
+        logi_lbl = Gtk.Label(label="Logi")
+        logi_lbl.add_css_class("titulo-app")
+        dock_lbl = Gtk.Label(label="Dock")
+        dock_lbl.add_css_class("titulo-app-accent")
+        wordmark.append(logi_lbl)
+        wordmark.append(dock_lbl)
+        title_box.append(wordmark)
+
         header.pack_start(title_box)
 
         self._theme_btn = Gtk.Button()
@@ -89,7 +101,7 @@ class LogiDockWindow(Adw.ApplicationWindow):
         side_scroll.set_child(self._listbox)
         sidebar.append(side_scroll)
 
-        footer = Gtk.Label(label="Família Capture · Linux", xalign=0)
+        footer = Gtk.Label(label=f"Família Capture · v{VERSION}", xalign=0)
         footer.add_css_class("subtitulo-discreto")
         footer.set_margin_start(16)
         footer.set_margin_bottom(12)
@@ -136,6 +148,7 @@ class LogiDockWindow(Adw.ApplicationWindow):
         apply_theme(self._dark)
         save_dark_pref(self._dark)
         self._sync_theme_btn_icon()
+        self._brand_icon.set_svg(svg_brand_mark(self._dark))
         for key, kind, preview in self._sidebar_icons:
             preview.set_svg(svg_mini_icon(kind, dark=self._dark, active=(key == self._active_key)))
         for page in self._pages.values():

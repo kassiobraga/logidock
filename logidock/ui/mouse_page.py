@@ -23,9 +23,9 @@ from ..backends.ratbag_mouse import (
 from .silhouettes import SvgPreview, svg_g102
 
 QUICK_COLORS = [
+    ("Azul G", (34, 184, 255)),
     ("Menta", (45, 212, 167)),
     ("Vermelho", (239, 68, 68)),
-    ("Azul G", (59, 130, 246)),
     ("Branco", (245, 245, 247)),
     ("Roxo", (168, 85, 247)),
     ("Laranja", (249, 115, 22)),
@@ -72,9 +72,9 @@ class MousePage(Gtk.Box):
 
         self._led = mouse.leds[0] if mouse.leds else None
         self._led_mode = self._led.mode if self._led else 1
-        self._led_rgb = self._led.color if self._led else (45, 212, 167)
+        self._led_rgb = self._led.color if self._led else (34, 184, 255)
         if self._led_rgb == (0, 0, 0):
-            self._led_rgb = (45, 212, 167)
+            self._led_rgb = (34, 184, 255)
         self._led_brightness = self._led.brightness if self._led else 200
         if self._led_brightness <= 0 and self._led_mode != 0:
             self._led_brightness = 200

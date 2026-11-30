@@ -17,8 +17,8 @@ ESCURO: Dict[str, str] = {
     "raised": "#242426",
     "canvas": "#141416",
     "text": "#ECECEE",
-    "accent": "#2DD4A7",
-    "accent_fg": "#06231B",
+    "accent": "#22B8FF",
+    "accent_fg": "#041E2B",
     "edge": "rgba(255, 255, 255, 0.10)",
     "edge_strong": "rgba(255, 255, 255, 0.16)",
     "danger": "#EF4444",
@@ -29,7 +29,7 @@ CLARO: Dict[str, str] = {
     "raised": "#FFFFFF",
     "canvas": "#EDEDEF",
     "text": "#1C1C1E",
-    "accent": "#0E9F7C",
+    "accent": "#0284C7",
     "accent_fg": "#FFFFFF",
     "edge": "rgba(28, 28, 30, 0.10)",
     "edge_strong": "rgba(28, 28, 30, 0.18)",
@@ -102,10 +102,17 @@ headerbar {{
 }}
 
 .titulo-app {{
-    font-weight: 700;
-    font-size: 1.05em;
-    letter-spacing: 0.3px;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
     color: @ld_text;
+}}
+
+.titulo-app-accent {{
+    font-size: 16px;
+    font-weight: 800;
+    color: @ld_accent;
+    letter-spacing: -0.01em;
 }}
 
 .sidebar-panel {{

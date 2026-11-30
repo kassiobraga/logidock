@@ -3,324 +3,3515 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LogiDock: seus periféricos Logitech no Linux</title>
-<meta name="description" content="Configure DPI, taxa de polling, iluminação RGB em 5 zonas e ajustes de webcam V4L2 numa interface nativa para Linux — sem daemon pesado nem arquivos YAML.">
-<meta property="og:title" content="LogiDock: seus periféricos Logitech no Linux">
-<meta property="og:description" content="Configure DPI, polling, iluminação RGB em 5 zonas e controles V4L2 da webcam numa interface nativa GTK 4 + libadwaita.">
-<meta property="og:image" content="https://kassiobraga.github.io/logidock/img/captura-mouse-claro.png">
+<title>LogiDock · Seus periféricos Logitech no Linux</title>
+<meta name="description" content="DPI exato no mouse, 5 zonas RGB animadas no teclado e controles V4L2 na webcam — tudo num app nativo GTK4 para Linux, sem daemon pesado nem YAML. Software livre (MIT) por Kassio Braga.">
+<link rel="icon" type="image/svg+xml" href="logidock.svg">
+<link rel="author" href="https://kassiobraga.com.br">
+<meta property="og:title" content="LogiDock · Seus periféricos Logitech no Linux">
+<meta property="og:description" content="Configure DPI, polling, 5 zonas RGB e controles V4L2 numa interface nativa GTK 4 + libadwaita.">
 <meta property="og:type" content="website">
-<link rel="icon" href="logidock.svg" type="image/svg+xml">
+<meta property="og:url" content="https://kassiobraga.github.io/logidock/">
+<meta property="og:image" content="https://kassiobraga.github.io/logidock/img/captura-mouse-claro.png">
+<meta name="theme-color" content="#0A0A0B" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "LogiDock",
+  "operatingSystem": "Linux",
+  "applicationCategory": "UtilitiesApplication",
+  "softwareVersion": "0.3.0",
+  "license": "https://opensource.org/licenses/MIT",
+  "url": "https://kassiobraga.github.io/logidock/",
+  "author": {
+    "@type": "Person",
+    "name": "Kassio Braga",
+    "url": "https://kassiobraga.com.br"
+  },
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "BRL"
+  }
+}
+</script>
 <style>
+  /* ==========================================================================
+     LogiDock · Design Engineering System (emilkowalski/skills)
+     ========================================================================== */
   :root {
-    --fundo: #F7F7F8; --fundo-alt: #EFEFF1; --cartao: #FFFFFF; --texto: #1C1C1E;
-    --mudo: #5B5B60; --borda: rgba(28, 28, 30, 0.10); --acento: #0E9F7C;
-    --acento-texto: #FFFFFF; --acento-suave: rgba(14, 159, 124, 0.12); --codigo: #EDEDEF;
-    --sombra: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.06);
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+    --bg: #FAFAFA;
+    --bg-subtle: #F2F3F5;
+    --surface: #FFFFFF;
+    --surface-hover: #F5F6F8;
+    --surface-elevated: rgba(250, 250, 250, 0.86);
+    --border: rgba(15, 23, 42, 0.09);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --fg: #111214;
+    --fg-secondary: #4A505B;
+    --fg-muted: #6C7380;
+
+    --accent: #0284C7;
+    --accent-bright: #22B8FF;
+    --accent-soft: rgba(2, 132, 199, 0.10);
+    --amber: #D97706;
+    --amber-soft: rgba(217, 119, 6, 0.12);
+
+    --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-md: 0 12px 32px -10px rgba(15, 23, 42, 0.13), 0 2px 6px rgba(15, 23, 42, 0.05);
+    --shadow-lg: 0 32px 72px -20px rgba(15, 23, 42, 0.24), 0 10px 24px -8px rgba(15, 23, 42, 0.10);
+    --shadow-popover: 0 18px 40px -8px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.08);
+
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 22px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: ui-monospace, "SFMono-Regular", "JetBrains Mono", Menlo, Monaco, Consolas, monospace;
+    color-scheme: light;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --fundo: #141416; --fundo-alt: #1A1A1C; --cartao: #1F1F22; --texto: #ECECEE;
-      --mudo: #A0A0A6; --borda: rgba(255, 255, 255, 0.09); --acento: #2DD4A7;
-      --acento-texto: #06231B; --acento-suave: rgba(45, 212, 167, 0.12); --codigo: #26262A;
-      --sombra: 0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.25);
-    }
+
+  [data-theme="dark"] {
+    --bg: #0A0A0B;
+    --bg-subtle: #111114;
+    --surface: #141417;
+    --surface-hover: #1B1C20;
+    --surface-elevated: rgba(10, 10, 11, 0.84);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --fg: #F5F6F8;
+    --fg-secondary: #A6ACB8;
+    --fg-muted: #7C8290;
+
+    --accent: #22B8FF;
+    --accent-bright: #38C6FF;
+    --accent-soft: rgba(34, 184, 255, 0.12);
+    --amber: #F59E0B;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.45);
+    --shadow-md: 0 16px 38px -12px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.4);
+    --shadow-lg: 0 36px 80px -20px rgba(0, 0, 0, 0.85), 0 10px 24px -8px rgba(0, 0, 0, 0.6);
+    --shadow-popover: 0 18px 42px -8px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.12);
+    color-scheme: dark;
   }
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--fundo); color: var(--texto);
-         font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Ubuntu, Cantarell, "Noto Sans", sans-serif;
-         -webkit-font-smoothing: antialiased; }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.6;
+    transition: background-color 220ms ease, color 220ms ease;
+    overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, a { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   img { max-width: 100%; height: auto; display: block; }
-  a { color: var(--acento); }
-  .faixa { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
-  section { padding: 72px 0; scroll-margin-top: 60px; }
-  section.alt { background: var(--fundo-alt); }
-  h2 { font-size: clamp(1.5rem, 3vw, 2rem); line-height: 1.2; margin: 0 0 12px; letter-spacing: -0.01em; }
-  .lead { color: var(--mudo); font-size: 1.08rem; max-width: 620px; margin: 0 0 40px; }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.88em;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 6px;
+  }
+  .tabular { font-variant-numeric: tabular-nums; }
 
-  /* topo */
-  nav { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--fundo) 88%, transparent);
-        backdrop-filter: blur(10px); border-bottom: 1px solid var(--borda); }
-  nav .faixa { display: flex; align-items: center; gap: 24px; height: 60px; }
-  .marca { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--texto); text-decoration: none; }
-  .marca img { width: 28px; height: 28px; }
-  nav .links { display: flex; gap: 20px; margin-left: auto; }
-  nav .links a { color: var(--mudo); text-decoration: none; font-size: 0.95rem; }
-  nav .links a:hover { color: var(--texto); }
+  .container {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
 
-  /* herói */
-  .heroi { padding: 64px 0 32px; text-align: center; }
-  .selo { display: inline-flex; gap: 8px; align-items: center; padding: 4px 12px; border-radius: 999px;
-          background: var(--acento-suave); color: var(--acento); font-size: 0.86rem; font-weight: 600; margin-bottom: 20px; }
-  .heroi h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); line-height: 1.08; margin: 0 auto 18px; max-width: 760px; letter-spacing: -0.02em; }
-  .heroi h1 span { color: var(--acento); }
-  .heroi p { color: var(--mudo); font-size: clamp(1.05rem, 2vw, 1.2rem); max-width: 620px; margin: 0 auto 32px; }
-  .acoes { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .botao { display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 12px;
-           font-weight: 700; text-decoration: none; font-size: 1rem; transition: transform .15s ease, filter .15s ease; }
-  .botao:hover { transform: translateY(-1px); }
-  .botao.primario { background: var(--acento); color: var(--acento-texto); }
-  .botao.primario:hover { filter: brightness(1.06); }
-  .botao.secundario { background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); }
-  .botao svg { width: 20px; height: 20px; }
-  .nota { color: var(--mudo); font-size: 0.88rem; margin-top: 14px; }
-  .vitrine { margin: 48px auto 0; max-width: 860px; }
+  /* ==========================================================================
+     Topbar
+     ========================================================================== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: var(--surface-elevated);
+    backdrop-filter: saturate(180%) blur(14px);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--border);
+    transition: background-color 220ms ease, border-color 220ms ease;
+  }
+  .topbar-inner {
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 660;
+    font-size: 15.5px;
+    letter-spacing: -0.015em;
+    transition: transform 160ms var(--ease-out);
+  }
+  .brand:active { transform: scale(0.97); }
+  .brand img {
+    width: 28px;
+    height: 28px;
+    flex-shrink: 0;
+    border-radius: 7px;
+    box-shadow: var(--shadow-xs);
+  }
+  .nav-links { display: flex; align-items: center; gap: 2px; }
+  .nav-links a {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--fg-secondary);
+    padding: 6px 11px;
+    border-radius: var(--radius-sm);
+    transition: color 160ms ease, background-color 160ms ease, transform 160ms var(--ease-out);
+  }
+  .nav-links a:active { transform: scale(0.97); }
+  .nav-actions { display: flex; align-items: center; gap: 8px; }
 
-  /* recursos */
-  .grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-  @media (max-width: 900px) { .grade { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 560px) { .grade { grid-template-columns: 1fr; } }
-  .cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 16px; padding: 24px; box-shadow: var(--sombra); }
-  .cartao h3 { font-size: 1.05rem; margin: 14px 0 6px; }
-  .cartao p { color: var(--mudo); margin: 0; font-size: 0.96rem; }
-  .icone { width: 44px; height: 44px; border-radius: 12px; background: var(--acento-suave); color: var(--acento);
-           display: grid; place-items: center; }
-  .icone svg { width: 22px; height: 22px; }
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  }
+  .icon-btn:active { transform: scale(0.95); }
 
-  /* passos */
-  .passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; counter-reset: passo; }
-  .passo { position: relative; padding: 24px 24px 24px 72px; }
-  .passo::before { counter-increment: passo; content: counter(passo); position: absolute; left: 24px; top: 22px;
-                   width: 32px; height: 32px; border-radius: 50%; background: var(--acento); color: var(--acento-texto);
-                   display: grid; place-items: center; font-weight: 700; }
-  .passo h3 { margin: 4px 0 6px; font-size: 1.05rem; }
-  .passo p { margin: 0; color: var(--mudo); }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 18px;
+    border-radius: 11px;
+    font-size: 14.5px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    border: 1px solid transparent;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 160ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, box-shadow 180ms var(--ease-out), color 160ms ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-sm { height: 34px; padding: 0 13px; font-size: 13.5px; border-radius: 9px; }
+  .btn-primary { background: var(--fg); color: var(--bg); box-shadow: var(--shadow-sm); }
+  [data-theme="dark"] .btn-primary { background: var(--accent); color: #041E2B; }
+  .btn-secondary { background: var(--surface); color: var(--fg); border-color: var(--border-strong); box-shadow: var(--shadow-xs); }
 
-  /* galeria */
-  .galeria { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: start; }
-  figure { margin: 0; }
-  figcaption { text-align: center; color: var(--mudo); font-size: 0.92rem; margin-top: 8px; }
+  /* ==========================================================================
+     Hero + Coreografia waveEnter
+     ========================================================================== */
+  .hero { padding: 68px 0 44px; }
+  .hero-header { text-align: center; max-width: 760px; margin: 0 auto 42px; }
+  .hero-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(2, 132, 199, 0.18);
+    color: var(--accent);
+    font-size: 12.5px;
+    font-weight: 620;
+    margin-bottom: 18px;
+  }
+  [data-theme="dark"] .hero-pill {
+    border-color: rgba(34, 184, 255, 0.24);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(2.4rem, 5.2vw, 3.85rem);
+    font-weight: 720;
+    line-height: 1.06;
+    letter-spacing: -0.035em;
+  }
+  h1 .hl { color: var(--accent); }
+  .hero-lead {
+    margin: 20px auto 0;
+    max-width: 60ch;
+    font-size: clamp(1.02rem, 1.8vw, 1.15rem);
+    line-height: 1.62;
+    color: var(--fg-secondary);
+  }
+  .hero-cta {
+    margin-top: 28px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .hero-footnote { margin-top: 14px; font-size: 12.5px; color: var(--fg-muted); }
 
-  /* instalar */
-  .instalar { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
-  .instalar h3 { margin: 0 0 10px; font-size: 1.05rem; }
-  .instalar ol { margin: 0; padding-left: 1.2em; color: var(--mudo); }
-  .instalar li { margin: 6px 0; }
-  .instalar li strong { color: var(--texto); }
-  pre { background: var(--codigo); padding: 12px 14px; border-radius: 10px; overflow-x: auto; margin: 10px 0 0;
-        font: 0.85rem/1.5 ui-monospace, "DejaVu Sans Mono", monospace; white-space: pre-wrap; word-break: break-all; }
-  code { font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 0.88em; background: var(--codigo); padding: 1px 6px; border-radius: 6px; }
+  @keyframes waveEnter {
+    from { opacity: 0; transform: translateY(12px) scale(0.99); filter: blur(2px); }
+    to { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  }
+  .choreo { animation: waveEnter 520ms var(--ease-out) both; animation-delay: var(--d, 0ms); }
 
-  /* roadmap */
-  .linha { position: relative; max-width: 760px; }
-  .linha::before { content: ""; position: absolute; left: 11px; top: 8px; bottom: 8px; width: 2px; background: var(--borda); }
-  .marco { position: relative; padding: 0 0 28px 44px; }
-  .marco:last-child { padding-bottom: 0; }
-  .marco .ponto { position: absolute; left: 4px; top: 6px; width: 16px; height: 16px; border-radius: 50%;
-                  background: var(--fundo); border: 2px solid var(--mudo); }
-  .marco.feito .ponto { background: var(--acento); border-color: var(--acento); }
-  .marco h3 { margin: 0 0 4px; font-size: 1.05rem; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .marco p { margin: 0; color: var(--mudo); }
-  .etiqueta { font-size: 0.76rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--acento-suave); color: var(--acento); }
-  .etiqueta.neutra { background: var(--codigo); color: var(--mudo); }
+  /* ==========================================================================
+     Interactive Linux Demo Stage (.stage-shell + .linux-screen)
+     ========================================================================== */
+  .stage-shell { position: relative; max-width: 1000px; margin: 0 auto; scroll-margin-top: 78px; }
+  .scene-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .segmented {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 13px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    max-width: 100%;
+  }
+  .seg-indicator {
+    position: absolute;
+    top: 4px;
+    left: 4px;
+    height: calc(100% - 8px);
+    border-radius: 9px;
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    pointer-events: none;
+    transition: transform 280ms var(--ease-in-out), width 280ms var(--ease-in-out);
+    will-change: transform, width;
+  }
+  .seg-btn {
+    position: relative;
+    z-index: 1;
+    border: 0;
+    background: transparent;
+    color: var(--fg-secondary);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 560;
+    padding: 7px 13px;
+    border-radius: 9px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    transition: color 180ms ease, transform 160ms var(--ease-out);
+  }
+  .seg-btn:active { transform: scale(0.97); }
+  .seg-btn[aria-selected="true"] { color: var(--fg); }
+  .seg-num {
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--border);
+    color: var(--fg-secondary);
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+  .seg-btn[aria-selected="true"] .seg-num { background: var(--accent); color: #FFFFFF; }
+  [data-theme="dark"] .seg-btn[aria-selected="true"] .seg-num { color: #041E2B; }
 
-  /* perguntas */
-  details { background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 16px 20px; margin-bottom: 10px; }
-  summary { cursor: pointer; font-weight: 600; }
-  details p { color: var(--mudo); margin: 10px 0 0; }
+  .stage-controls { display: flex; align-items: center; gap: 10px; }
+  .hint-pill { font-size: 12.5px; color: var(--fg-muted); }
+  .play-btn {
+    height: 34px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg-secondary);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 560;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: transform 160ms var(--ease-out), border-color 160ms ease, color 160ms ease;
+  }
+  .play-btn:active { transform: scale(0.96); }
 
-  footer { border-top: 1px solid var(--borda); padding: 32px 0; color: var(--mudo); font-size: 0.9rem; }
-  footer .faixa { display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+  /* Linux Monitor Frame */
+  .linux-screen {
+    position: relative;
+    border-radius: var(--radius-xl);
+    overflow: hidden;
+    background: #0F1115;
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    aspect-ratio: 16 / 10;
+    min-height: 510px;
+    user-select: none;
+    color: #F3F4F6;
+  }
+  .linux-wallpaper {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(110% 85% at 15% 12%, rgba(34, 184, 255, 0.16) 0%, rgba(34, 184, 255, 0.04) 38%, transparent 70%),
+      radial-gradient(95% 80% at 88% 88%, rgba(2, 132, 199, 0.14) 0%, rgba(2, 132, 199, 0.03) 40%, transparent 72%),
+      linear-gradient(180deg, #161922 0%, #101319 56%, #0B0D11 100%);
+  }
 
-  @media (max-width: 640px) {
-    nav .links { display: none; }
-    section { padding: 56px 0; }
-    .galeria { grid-template-columns: 1fr; }
+  .gnome-panel {
+    position: relative;
+    z-index: 12;
+    height: 28px;
+    padding: 0 14px;
+    background: rgba(11, 12, 15, 0.84);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 560;
+    color: rgba(243, 244, 246, 0.86);
+  }
+  .gnome-left, .gnome-right { display: flex; align-items: center; gap: 10px; }
+  .gnome-pill { width: 15px; height: 5px; border-radius: 99px; background: rgba(255, 255, 255, 0.72); }
+  .gnome-dot { width: 6px; height: 6px; border-radius: 50%; background: #22B8FF; box-shadow: 0 0 8px rgba(34, 184, 255, 0.7); }
+
+  .scene-progress-track {
+    position: absolute;
+    top: 28px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.06);
+    z-index: 25;
+  }
+  .scene-progress-fill { height: 100%; width: 0%; background: #22B8FF; }
+
+  .desktop-area {
+    position: relative;
+    height: calc(100% - 28px);
+    padding: 18px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Simulated GTK4 + libadwaita LogiDock Window */
+  .logidock-win {
+    position: relative;
+    z-index: 18;
+    width: min(860px, 96%);
+    height: min(468px, 95%);
+    border-radius: 14px;
+    background: #19191D;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: 0 28px 66px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(0, 0, 0, 0.5);
+    display: grid;
+    grid-template-columns: 204px 1fr;
+    overflow: hidden;
+  }
+
+  /* Sidebar */
+  .ld-sidebar {
+    background: #1F1F24;
+    border-right: 1px solid rgba(255, 255, 255, 0.07);
+    display: flex;
+    flex-direction: column;
+    padding: 12px 10px;
+    gap: 10px;
+  }
+  .ld-side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 6px 8px;
+  }
+  .ld-side-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #F4F5F8;
+    letter-spacing: -0.01em;
+  }
+  .ld-side-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22B8FF;
+  }
+  .ld-side-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(244, 245, 248, 0.42);
+    padding: 4px 8px 0;
+  }
+  .ld-dev-list {
+    display: grid;
+    gap: 4px;
+  }
+  .ld-dev-btn {
+    width: 100%;
+    border: 1px solid transparent;
+    background: transparent;
+    color: #B4B9C4;
+    font-family: inherit;
+    text-align: left;
+    padding: 8px 10px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 150ms var(--ease-out);
+  }
+  .ld-dev-btn:active { transform: scale(0.98); }
+  .ld-dev-btn.active {
+    background: rgba(34, 184, 255, 0.13);
+    border-color: rgba(34, 184, 255, 0.30);
+    color: #FFFFFF;
+  }
+  .ld-dev-ico {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.04);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #9CA3B0;
+  }
+  .ld-dev-btn.active .ld-dev-ico {
+    background: rgba(34, 184, 255, 0.16);
+    color: #22B8FF;
+  }
+  .ld-dev-name { font-size: 12.5px; font-weight: 620; line-height: 1.2; }
+  .ld-dev-sub { font-size: 10.5px; color: rgba(244, 245, 248, 0.48); margin-top: 2px; }
+  .ld-side-foot {
+    margin-top: auto;
+    padding: 10px 8px 2px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: rgba(244, 245, 248, 0.55);
+  }
+  .ld-live-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(34, 184, 255, 0.14);
+    color: #7DD3FC;
+  }
+
+  /* Main pane */
+  .ld-main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: #17171B;
+  }
+  .ld-header {
+    height: 46px;
+    padding: 0 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #1C1C21;
+  }
+  .ld-header-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .ld-header-title {
+    font-size: 13px;
+    font-weight: 680;
+    color: #F4F5F8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ld-header-badge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    font-weight: 650;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(34, 184, 255, 0.14);
+    border: 1px solid rgba(34, 184, 255, 0.30);
+    color: #38C6FF;
+    white-space: nowrap;
+  }
+  .ld-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .ld-ico-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.03);
+    color: #C7CCD6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 150ms ease, transform 140ms var(--ease-out);
+  }
+  .ld-ico-btn:active { transform: scale(0.94); }
+  .ld-win-ctrls {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-left: 4px;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 11px;
+  }
+  .ld-close-cyan {
+    width: 19px;
+    height: 19px;
+    border-radius: 50%;
+    background: #22B8FF;
+    color: #041E2B;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 12px;
+    line-height: 1;
+  }
+
+  /* Views inside LogiDock main area */
+  .ld-views {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+  }
+  .ld-view {
+    position: absolute;
+    inset: 0;
+    padding: 16px 18px;
+    display: grid;
+    gap: 16px;
+    align-items: center;
+    opacity: 0;
+    transform: translateY(6px);
+    pointer-events: none;
+    transition: opacity 240ms var(--ease-out), transform 260ms var(--ease-out);
+  }
+  .ld-view.active {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  .ld-view-split {
+    grid-template-columns: 205px 1fr;
+  }
+  .ld-view-stack {
+    grid-template-rows: auto 1fr;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  /* Silhouette Card inside demo */
+  .ld-sil-card {
+    height: 100%;
+    min-height: 220px;
+    border-radius: 12px;
+    background: #141418;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .ld-sil-card.wide {
+    min-height: 175px;
+    padding: 10px 16px;
+  }
+  .ld-sil-caption {
+    position: absolute;
+    bottom: 9px;
+    left: 11px;
+    right: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: rgba(244, 245, 248, 0.56);
+  }
+  .ld-sil-svg {
+    width: 100%;
+    max-height: 295px;
+    display: block;
+    transition: filter 260ms ease;
+  }
+  .ld-sil-card.wide .ld-sil-svg {
+    max-height: 158px;
+  }
+
+  /* Control Cards inside demo */
+  .ld-ctrl-col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+  .ld-group-card {
+    background: #202026;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 11px;
+    padding: 11px 13px;
+    display: grid;
+    gap: 9px;
+  }
+  .ld-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .ld-row-label {
+    font-size: 12px;
+    font-weight: 620;
+    color: #ECEDF0;
+  }
+  .ld-row-sub {
+    font-size: 11px;
+    color: rgba(244, 245, 248, 0.54);
+  }
+  .ld-dpi-readout {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: #38C6FF;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+  .ld-dpi-readout.typing::after {
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 13px;
+    background: #38C6FF;
+    margin-left: 2px;
+    animation: caretBlink 700ms steps(2) infinite;
+  }
+  @keyframes caretBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+  /* Simulated Slider Track */
+  .ld-slider-track {
+    position: relative;
+    height: 6px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.10);
+  }
+  .ld-slider-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #0284C7, #22B8FF);
+    transition: width 380ms var(--ease-out);
+  }
+  .ld-slider-thumb {
+    position: absolute;
+    top: 50%;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 2.5px solid #22B8FF;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+    transform: translate(-50%, -50%);
+    transition: left 380ms var(--ease-out);
+  }
+
+  /* Pill selectors inside demo */
+  .ld-pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .ld-pill-btn {
+    height: 27px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: #27272E;
+    color: #CFD4DE;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms var(--ease-out);
+  }
+  .ld-pill-btn:active { transform: scale(0.95); }
+  .ld-pill-btn.active {
+    background: rgba(34, 184, 255, 0.18);
+    border-color: #22B8FF;
+    color: #FFFFFF;
+  }
+  .ld-pill-btn .sw {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* Switch pill inside demo */
+  .ld-switch {
+    width: 38px;
+    height: 21px;
+    border-radius: 999px;
+    background: #32323B;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    position: relative;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 200ms var(--ease-out), border-color 200ms ease;
+  }
+  .ld-switch.on {
+    background: #22B8FF;
+    border-color: #38C6FF;
+  }
+  .ld-switch-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    transition: transform 200ms var(--ease-out);
+  }
+  .ld-switch.on .ld-switch-knob {
+    transform: translateX(17px);
+  }
+
+  /* G213 5-zone swatches */
+  .ld-zones-strip {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .ld-zone-chip {
+    border-radius: 8px;
+    padding: 6px 8px;
+    background: #25252C;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: rgba(244, 245, 248, 0.72);
+  }
+  .ld-zone-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    transition: background-color 280ms ease;
+  }
+
+  /* Webcam C525 Pan/Tilt dim state */
+  .ld-ctrl-dim {
+    transition: opacity 220ms ease;
+  }
+  .ld-ctrl-dim.locked {
+    opacity: 0.44;
+  }
+
+  /* OSD Key & Tooltip inside Linux screen */
+  .osd-key {
+    position: absolute;
+    top: 42px;
+    right: 20px;
+    z-index: 26;
+    padding: 6px 12px;
+    border-radius: 9px;
+    background: rgba(20, 20, 24, 0.94);
+    border: 1px solid rgba(34, 184, 255, 0.34);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 650;
+    color: #7DD3FC;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    transform: translateY(-6px) scale(0.95);
+    transition: opacity 180ms var(--ease-out), transform 200ms var(--ease-out);
+    pointer-events: none;
+  }
+  .osd-key.visible { opacity: 1; transform: translateY(0) scale(1); }
+
+  .tooltip-bubble {
+    position: absolute;
+    z-index: 40;
+    width: 252px;
+    padding: 11px 13px;
+    border-radius: 12px;
+    background: #121317;
+    color: #F3F5F9;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.68);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(0.95);
+    transform-origin: var(--ox, 50%) var(--oy, 100%);
+    transition: opacity 150ms var(--ease-out), transform 170ms var(--ease-out);
+  }
+  .tooltip-bubble.open { opacity: 1; transform: translate(var(--tx, 0px), var(--ty, 0px)) scale(1); }
+  .tooltip-bubble.instant { transition: transform 110ms var(--ease-out), opacity 90ms ease; }
+  .tt-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .tt-title { font-size: 12.5px; font-weight: 650; color: #FFFFFF; }
+  .tt-kbd {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(34, 184, 255, 0.16);
+    color: #7DD3FC;
+    white-space: nowrap;
+  }
+  .tt-desc { margin: 0; font-size: 12px; line-height: 1.48; color: rgba(232, 237, 245, 0.80); }
+
+  /* ==========================================================================
+     Sections
+     ========================================================================== */
+  section { padding: 80px 0; border-top: 1px solid var(--border); scroll-margin-top: 64px; }
+  .section-head { max-width: 680px; margin-bottom: 42px; }
+  .eyebrow {
+    font-size: 12.5px;
+    font-weight: 660;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  h2 {
+    margin: 0;
+    font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+    font-weight: 710;
+    letter-spacing: -0.028em;
+    line-height: 1.14;
+  }
+  .section-lead { margin: 12px 0 0; max-width: 64ch; color: var(--fg-secondary); font-size: 15.5px; }
+
+  /* ==========================================================================
+     BENTO GRID: 6 Cards with Animated Miniature Stages
+     ========================================================================== */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+  .feature-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 18px 20px 22px;
+    box-shadow: var(--shadow-xs);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: border-color 180ms ease, transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+  }
+  .feat-stage {
+    height: 112px;
+    border-radius: 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .feature-card h3 {
+    margin: 0 0 6px;
+    font-size: 16px;
+    font-weight: 660;
+    letter-spacing: -0.015em;
+  }
+  .feature-card p {
+    margin: 0;
+    font-size: 14.2px;
+    line-height: 1.56;
+    color: var(--fg-secondary);
+  }
+
+  /* Bento 1: Mini DPI counter + step track */
+  .mini-dpi-box {
+    width: 210px;
+    padding: 10px 13px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-xs);
+    display: grid;
+    gap: 8px;
+  }
+  .mini-dpi-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+  }
+  .mini-dpi-val {
+    font-size: 15px;
+    font-weight: 750;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+  .mini-dpi-hz {
+    font-size: 10.5px;
+    font-weight: 650;
+    color: var(--fg-muted);
+  }
+  .mini-dpi-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+  .mini-dpi-steps span {
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 650;
+    padding: 2px 0;
+    border-radius: 5px;
+    background: var(--bg-subtle);
+    color: var(--fg-muted);
+    border: 1px solid var(--border);
+    transition: background-color 220ms ease, color 220ms ease, border-color 220ms ease;
+  }
+  .mini-dpi-steps span.on {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Bento 2: 5 RGB Zone Bars */
+  .mini-rgb-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 62px;
+    padding: 10px 16px;
+    border-radius: 11px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-xs);
+  }
+  .mini-rgb-bars span {
+    width: 16px;
+    height: 40px;
+    border-radius: 5px;
+    animation: zonePulse 1.8s var(--ease-in-out) infinite alternate;
+  }
+  .mini-rgb-bars span:nth-child(1) { background: #22B8FF; animation-delay: 0ms; }
+  .mini-rgb-bars span:nth-child(2) { background: #38D9A9; animation-delay: 140ms; }
+  .mini-rgb-bars span:nth-child(3) { background: #845EF7; animation-delay: 280ms; }
+  .mini-rgb-bars span:nth-child(4) { background: #FF6B6B; animation-delay: 420ms; }
+  .mini-rgb-bars span:nth-child(5) { background: #F59E0B; animation-delay: 560ms; }
+  @keyframes zonePulse {
+    from { transform: scaleY(0.55); opacity: 0.72; }
+    to { transform: scaleY(1); opacity: 1; }
+  }
+
+  /* Bento 3: Mini C525 Lens + Amber Arc */
+  .mini-cam-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-xs);
+  }
+  .mini-cam-amber {
+    width: 4px;
+    height: 22px;
+    border-radius: 99px;
+    background: var(--amber);
+    box-shadow: 0 0 10px rgba(245, 158, 11, 0.75);
+    animation: amberPulse 2s var(--ease-in-out) infinite;
+  }
+  @keyframes amberPulse {
+    0%, 100% { opacity: 0.65; }
+    50% { opacity: 1; }
+  }
+  .mini-cam-lens {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--bg-subtle);
+    border: 2px solid var(--fg-secondary);
+    display: grid;
+    place-items: center;
+  }
+  .mini-cam-lens i {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--accent);
+    display: block;
+  }
+  .mini-cam-meta {
+    display: grid;
+    gap: 3px;
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+  .mini-cam-badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--amber-soft);
+    color: var(--amber);
+    font-weight: 700;
+    font-size: 10px;
+    width: fit-content;
+  }
+
+  /* Bento 4: Mini 2D Silhouette Switcher */
+  .mini-sil-stage {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .mini-sil-chip {
+    width: 56px;
+    height: 56px;
+    border-radius: 13px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: grid;
+    place-items: center;
+    color: var(--fg-muted);
+    transition: transform 240ms var(--ease-out), border-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
+  }
+  .mini-sil-chip.active {
+    transform: translateY(-4px) scale(1.06);
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Bento 5: No-root Shield + Status Pills */
+  .mini-noroot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 9px;
+  }
+  .mini-shield {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    color: var(--accent);
+    box-shadow: var(--shadow-xs);
+    animation: shieldFloat 3.4s var(--ease-in-out) infinite;
+  }
+  @keyframes shieldFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  .mini-pills-row {
+    display: flex;
+    gap: 5px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 650;
+  }
+  .mini-pills-row span {
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    color: var(--fg-secondary);
+  }
+
+  /* Bento 6: Dark / Clean Swatch Pill */
+  .mini-theme-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-xs);
+  }
+  .mini-swatch-half {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 650;
+    transition: transform 240ms var(--ease-out);
+  }
+  .mini-swatch-dark { background: #141418; color: #F5F6F8; border: 1px solid rgba(255,255,255,0.14); }
+  .mini-swatch-light { background: #F4F5F8; color: #111214; border: 1px solid rgba(15,23,42,0.12); }
+  .mini-swatch-dot { width: 8px; height: 8px; border-radius: 50%; background: #22B8FF; }
+
+  /* ==========================================================================
+     INTERACTIVE TACTILE CONTROL BAR (#experimente)
+     ========================================================================== */
+  .kbd-showcase {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 24px;
+    box-shadow: var(--shadow-sm);
+  }
+  .kbd-status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 18px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+  }
+  .kbd-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--fg);
+    font-weight: 560;
+  }
+  .kbd-live-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    transition: background-color 200ms ease, transform 200ms var(--ease-out);
+  }
+  .kbd-hint { font-size: 12.5px; color: var(--fg-muted); }
+
+  .keycap-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .keycap-btn {
+    text-align: left;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-strong);
+    border-bottom: 4px solid var(--border-strong);
+    border-radius: 13px;
+    padding: 15px 16px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    color: var(--fg);
+    font-family: inherit;
+    transition: transform 140ms var(--ease-out), border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+  }
+  .keycap-btn:active, .keycap-btn.pressed {
+    transform: translateY(3px) scale(0.985);
+    border-bottom-width: 1px;
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .keycap-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .keycap-pill {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 2px 0 var(--border-strong);
+    color: var(--fg);
+  }
+  .keycap-btn.pressed .keycap-pill {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent);
+  }
+  [data-theme="dark"] .keycap-btn.pressed .keycap-pill { color: #041E2B; }
+  .keycap-badge {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--fg-muted);
+  }
+  .keycap-label { font-size: 14.5px; font-weight: 640; letter-spacing: -0.01em; }
+  .keycap-sub { font-size: 12.5px; color: var(--fg-secondary); line-height: 1.4; }
+
+  /* ==========================================================================
+     SCREENSHOTS GALLERY (#telas) — Dynamic Dark / Clean Swap
+     ========================================================================== */
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .shot-card {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 12px;
+    box-shadow: var(--shadow-sm);
+    transition: transform 220ms var(--ease-out), border-color 180ms ease, box-shadow 220ms var(--ease-out);
+  }
+  .shot-frame {
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+  }
+  .shot-frame img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .shot-card figcaption {
+    margin-top: 12px;
+    padding: 0 4px 4px;
+    font-size: 13.5px;
+    color: var(--fg-secondary);
+    line-height: 1.45;
+  }
+  .shot-card figcaption strong {
+    display: block;
+    color: var(--fg);
+    font-size: 14.5px;
+    margin-bottom: 2px;
+  }
+
+  /* ==========================================================================
+     INSTALLATION + ANIMATED TERMINAL (#instalar)
+     ========================================================================== */
+  .install-grid {
+    display: grid;
+    grid-template-columns: 0.94fr 1.26fr;
+    gap: 20px;
+    align-items: stretch;
+  }
+  .install-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 26px;
+    box-shadow: var(--shadow-xs);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .install-panel h3 { margin: 0 0 8px; font-size: 18px; font-weight: 660; letter-spacing: -0.02em; }
+  .install-panel p { margin: 0; font-size: 14.5px; color: var(--fg-secondary); }
+
+  .code-block {
+    position: relative;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 46px 12px 13px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--fg);
+    overflow-x: auto;
+    margin-top: 12px;
+  }
+  .code-block code {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: inherit;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .copy-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--fg-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 150ms var(--ease-out), border-color 150ms ease, color 150ms ease, background-color 150ms ease;
+  }
+  .copy-btn:active { transform: scale(0.93); }
+  .copy-btn.copied {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .copy-btn .ico-check { display: none; }
+  .copy-btn.copied .ico-copy { display: none; }
+  .copy-btn.copied .ico-check { display: block; animation: popCheck 220ms var(--ease-out) both; }
+  @keyframes popCheck {
+    from { opacity: 0; transform: scale(0.6); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  /* Animated Linux Terminal */
+  .term-card {
+    border-radius: var(--radius-lg);
+    background: #121317;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    color: #E6E9F0;
+  }
+  .term-head {
+    height: 40px;
+    padding: 0 14px;
+    background: #1A1C22;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .term-dots { display: flex; gap: 6px; }
+  .term-dots i { width: 10px; height: 10px; border-radius: 50%; display: block; }
+  .term-dots i:nth-child(1) { background: #FF5F56; }
+  .term-dots i:nth-child(2) { background: #FFBD2E; }
+  .term-dots i:nth-child(3) { background: #27C93F; }
+  .term-title { font-family: var(--font-mono); font-size: 11.5px; color: rgba(255, 255, 255, 0.56); }
+  .term-actions { display: flex; align-items: center; gap: 6px; }
+  .term-mini-btn {
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: #E6E9F0;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 560;
+    cursor: pointer;
+    transition: transform 150ms var(--ease-out), background-color 150ms ease;
+  }
+  .term-mini-btn:active { transform: scale(0.95); }
+
+  .term-body {
+    flex: 1;
+    padding: 18px 20px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.65;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .term-prompt { color: #22B8FF; font-weight: 700; margin-right: 6px; }
+  .term-cmd { color: #FFFFFF; word-break: break-all; }
+  .term-cursor {
+    display: inline-block;
+    width: 7px;
+    height: 13px;
+    background: #22B8FF;
+    vertical-align: -2px;
+    margin-left: 2px;
+    animation: caretBlink 800ms steps(2) infinite;
+  }
+  .term-cursor.done { display: none; }
+  .term-log { display: grid; gap: 5px; font-size: 12px; color: rgba(230, 233, 240, 0.78); }
+  .term-line {
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out);
+  }
+  .term-line.show { opacity: 1; transform: translateY(0); }
+  .term-ok { color: #38C6FF; font-weight: 700; margin-right: 6px; }
+  .term-progress-wrap {
+    margin-top: 10px;
+    display: grid;
+    gap: 6px;
+  }
+  .term-progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: rgba(230, 233, 240, 0.80);
+    font-variant-numeric: tabular-nums;
+  }
+  .term-bar-bg {
+    height: 7px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.10);
+    overflow: hidden;
+  }
+  .term-bar-fill {
+    height: 100%;
+    width: 0%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #0284C7, #22B8FF);
+    transition: width 320ms var(--ease-out);
+  }
+  .term-done {
+    padding: 9px 12px;
+    border-radius: 9px;
+    background: rgba(34, 184, 255, 0.12);
+    border: 1px solid rgba(34, 184, 255, 0.34);
+    color: #7DD3FC;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    transform: translateY(5px);
+    transition: opacity 240ms var(--ease-out), transform 240ms var(--ease-out);
+  }
+  .term-done.show { opacity: 1; transform: translateY(0); }
+
+  /* ==========================================================================
+     ROADMAP (#roadmap)
+     ========================================================================== */
+  .roadmap-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+  .road-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .road-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .road-ver { font-family: var(--font-mono); font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+  .status-pill { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
+  .status-done { background: var(--accent-soft); color: var(--accent); }
+  .status-next { background: var(--bg-subtle); color: var(--fg); border: 1px solid var(--border-strong); }
+  .status-plan { background: var(--bg-subtle); color: var(--fg-muted); }
+  .road-card h3 { margin: 0; font-size: 16px; font-weight: 660; letter-spacing: -0.015em; }
+  .road-card p { margin: 0; font-size: 14px; line-height: 1.58; color: var(--fg-secondary); }
+
+  /* ==========================================================================
+     FAQ ACCORDION (#faq)
+     ========================================================================== */
+  .faq-list {
+    display: grid;
+    gap: 12px;
+    width: 100%;
+  }
+  .faq-item {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .faq-trigger {
+    width: 100%;
+    padding: 18px 22px;
+    background: transparent;
+    border: 0;
+    color: var(--fg);
+    font-family: inherit;
+    font-size: 15.5px;
+    font-weight: 620;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    cursor: pointer;
+    transition: background-color 150ms ease;
+  }
+  .faq-chevron {
+    width: 18px;
+    height: 18px;
+    color: var(--fg-muted);
+    flex-shrink: 0;
+    transition: transform 240ms var(--ease-drawer), color 180ms ease;
+  }
+  .faq-item[data-open="true"] .faq-chevron { transform: rotate(180deg); color: var(--accent); }
+  .faq-content { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 260ms var(--ease-drawer); }
+  .faq-item[data-open="true"] .faq-content { grid-template-rows: 1fr; }
+  .faq-inner { overflow: hidden; }
+  .faq-inner p {
+    margin: 0;
+    padding: 0 22px 18px;
+    font-size: 14.8px;
+    line-height: 1.65;
+    color: var(--fg-secondary);
+  }
+
+  /* Author Card */
+  .author-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 28px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    box-shadow: var(--shadow-sm);
+  }
+  .author-info { display: flex; align-items: center; gap: 16px; }
+  .author-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    flex-shrink: 0;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 750;
+    font-size: 16px;
+    letter-spacing: -0.03em;
+    color: var(--accent);
+  }
+  .author-info h3 { margin: 0 0 3px; font-size: 17px; font-weight: 660; letter-spacing: -0.015em; }
+  .author-info p { margin: 0; font-size: 14px; color: var(--fg-secondary); max-width: 56ch; }
+  .author-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  footer {
+    padding: 32px 0 48px;
+    border-top: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--fg-muted);
+  }
+  .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .footer-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  .footer-disclaimer {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--fg-muted);
+  }
+
+  /* Sonner Toaster */
+  .sonner-toaster {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    pointer-events: none;
+  }
+  .sonner-toast {
+    pointer-events: auto;
+    min-width: 260px;
+    max-width: 360px;
+    padding: 12px 15px;
+    border-radius: 12px;
+    background: var(--surface);
+    color: var(--fg);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-popover);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13.5px;
+    font-weight: 540;
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+    transition: transform 360ms var(--ease-out), opacity 320ms ease;
+  }
+  .sonner-toast.mounted { opacity: 1; transform: translateY(0) scale(1); }
+  .sonner-toast.leaving { opacity: 0; transform: translateY(10px) scale(0.96); }
+  .sonner-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+
+  /* Hover states (pointer fine) */
+  @media (hover: hover) and (pointer: fine) {
+    .nav-links a:hover { color: var(--fg); background: var(--bg-subtle); }
+    .icon-btn:hover, .play-btn:hover, .copy-btn:hover { border-color: var(--border-strong); color: var(--fg); background: var(--surface-hover); }
+    .btn-primary:hover { opacity: 0.92; box-shadow: var(--shadow-md); }
+    .btn-secondary:hover { background: var(--surface-hover); border-color: var(--fg-muted); }
+    .ld-dev-btn:hover:not(.active) { background: rgba(255, 255, 255, 0.05); color: #E2E6EE; }
+    .ld-ico-btn:hover { background: rgba(255, 255, 255, 0.09); color: #FFFFFF; }
+    .ld-pill-btn:hover:not(.active) { border-color: rgba(255, 255, 255, 0.24); color: #FFFFFF; }
+    .term-mini-btn:hover { background: rgba(255, 255, 255, 0.14); }
+    .feature-card:hover, .shot-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+    .keycap-btn:hover { border-color: var(--accent); background: var(--surface); }
+    .faq-item:hover { border-color: var(--border-strong); box-shadow: var(--shadow-xs); }
+    .footer-links a:hover { color: var(--fg); }
+  }
+
+  @media (max-width: 920px) {
+    .features-grid, .roadmap-grid, .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .keycap-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .install-grid { grid-template-columns: 1fr; }
+    .nav-links { display: none; }
+    .logidock-win { grid-template-columns: 168px 1fr; }
+  }
+  @media (max-width: 680px) {
+    .hero { padding: 48px 0 28px; }
+    .features-grid, .roadmap-grid, .keycap-grid, .gallery-grid { grid-template-columns: 1fr; }
+    .linux-screen { aspect-ratio: auto; min-height: 540px; }
+    .segmented { width: 100%; overflow-x: auto; }
+    .hint-pill { display: none; }
+    .logidock-win { grid-template-columns: 1fr; height: auto; min-height: 450px; }
+    .ld-sidebar { border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, 0.07); padding: 10px; }
+    .ld-dev-list { grid-template-columns: repeat(3, 1fr); }
+    .ld-dev-sub, .ld-side-label, .ld-side-foot { display: none; }
+    .ld-view-split { grid-template-columns: 1fr; }
+    .ld-sil-card { min-height: 155px; }
+    .ld-sil-svg { max-height: 135px; }
+    .ld-zones-strip { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .choreo { animation: fadeOnly 200ms ease both; animation-delay: 0ms; }
+    @keyframes fadeOnly { from { opacity: 0; } to { opacity: 1; } }
+    .mini-rgb-bars span, .mini-cam-amber, .mini-shield, .term-cursor, .ld-dpi-readout.typing::after { animation: none !important; }
+    .seg-indicator, .ld-view, .ld-slider-fill, .ld-slider-thumb, .ld-switch-knob, .faq-content, .term-line, .term-bar-fill, .term-done { transition-duration: 0.01ms !important; }
   }
 </style>
 </head>
 <body>
 
-<nav>
-  <div class="faixa">
-    <a class="marca" href="#"><img src="logidock.svg" alt="">LogiDock</a>
-    <div class="links">
+<header class="topbar">
+  <div class="container topbar-inner">
+    <a class="brand" href="#topo" aria-label="LogiDock, início">
+      <img src="logidock.svg" width="28" height="28" alt="">
+      <span>Logi<b style="color:var(--accent)">Dock</b></span>
+    </a>
+
+    <nav class="nav-links" aria-label="Navegação principal">
+      <a href="#demo">Demonstração</a>
       <a href="#recursos">Recursos</a>
       <a href="#telas">Telas</a>
       <a href="#instalar">Instalar</a>
       <a href="#roadmap">Roadmap</a>
-      <a href="https://github.com/kassiobraga/logidock">GitHub</a>
-    </div>
-  </div>
-</nav>
+      <a href="#faq">FAQ</a>
+    </nav>
 
-<header class="heroi">
-  <div class="faixa">
-    <div class="selo">Grátis · código aberto · família Capture</div>
-    <h1>Seus periféricos Logitech. <span>Um só lugar.</span></h1>
-    <p>Configure DPI, taxa de polling, iluminação RGB em 5 zonas e ajustes de webcam V4L2 numa interface nativa para Linux — sem daemon pesado nem arquivos YAML.</p>
-    <div class="acoes">
-      <a class="botao primario" href="#instalar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
-        Instalar no Linux
-      </a>
-      <a class="botao secundario" href="#recursos">Ver recursos</a>
-    </div>
-    <p class="nota">Linux Mint, Ubuntu, Fedora e derivados · GTK 4 + libadwaita · sem root no dia a dia</p>
-    <div class="vitrine">
-      <picture>
-        <source srcset="img/captura-mouse.png" media="(prefers-color-scheme: dark)">
-        <img src="img/captura-mouse-claro.png" alt="Janela do LogiDock exibindo o mouse Logitech G102 com estágios de DPI, taxa de polling e iluminação LIGHTSYNC">
-      </picture>
+    <div class="nav-actions">
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Alternar tema claro e escuro" title="Alternar tema">
+        <svg id="theme-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+      <a class="btn btn-primary btn-sm" href="#instalar">Instalar</a>
     </div>
   </div>
 </header>
 
-<section id="recursos">
-  <div class="faixa">
-    <h2>Tudo o que você precisa, sem peso extra</h2>
-    <p class="lead">Mouse, teclado e webcam num único aplicativo leve, feito em Python com GTK 4 e libadwaita.</p>
-    <div class="grade">
-      <div class="cartao">
-        <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 6v4"/></svg></div>
-        <h3>Mouse Logitech G102</h3>
-        <p>DPI exato (slider em passos de hardware ou valor digitado), taxa de polling até 1000 Hz e iluminação LIGHTSYNC com preview animado.</p>
-      </div>
-      <div class="cartao">
-        <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16h8"/></svg></div>
-        <h3>Teclado Logitech G213</h3>
-        <p>Controle direto via HID++ das 5 zonas RGB, efeitos Ciclo de cores e Respiração ao vivo na silhueta e escala real de brilho.</p>
-      </div>
-      <div class="cartao">
-        <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="6"/><circle cx="12" cy="10" r="2.2"/><path d="M7 20h10M12 16v4"/></svg></div>
-        <h3>Webcam C525 (V4L2)</h3>
-        <p>17 controles em tempo real (brilho, contraste, temperatura de cor, exposição, foco e Pan/Tilt/Zoom) com bloqueio inteligente Auto/Manual.</p>
-      </div>
-      <div class="cartao">
-        <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 10 5l4 8 3-4 3 8H4Z"/></svg></div>
-        <h3>Silhuetas 2D ao vivo</h3>
-        <p>Desenhos técnicos limpos de cada periférico reagindo na hora às cores, brilho e animações configuradas.</p>
-      </div>
-      <div class="cartao">
-        <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
-        <h3>Sem root no dia a dia</h3>
-        <p>Mouse via ratbagd, webcam via V4L2 nativo e teclado via regra udev de 1 comando — nada rodando como root.</p>
-      </div>
-      <div class="cartao">
-        <div class="icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></div>
-        <h3>Tema escuro e claro</h3>
-        <p>Mesma identidade visual da família Capture: cinzas grafite neutros, acento verde-água e alternância instantânea.</p>
-      </div>
-    </div>
-  </div>
-</section>
+<main id="topo">
+  <div class="hero">
+    <div class="container">
+      <div class="hero-header">
+        <div class="hero-pill choreo" style="--d:0ms">
+          <span>Software livre (MIT) · Família Capture · Linux</span>
+        </div>
 
-<section class="alt">
-  <div class="faixa">
-    <h2>Como funciona</h2>
-    <p class="lead">Conectou, ajustou, gravou no hardware.</p>
-    <div class="passos">
-      <div class="cartao passo"><h3>Conecte os periféricos</h3><p>O LogiDock detecta automaticamente mouse, teclado e webcam ao abrir.</p></div>
-      <div class="cartao passo"><h3>Ajuste ao vivo</h3><p>Veja as cores, animações RGB e controles refletidos na hora na silhueta.</p></div>
-      <div class="cartao passo"><h3>Salve no hardware</h3><p>As configurações ficam gravadas no dispositivo e funcionam sem manter daemon extra.</p></div>
-    </div>
-  </div>
-</section>
+        <h1 class="choreo" style="--d:40ms">
+          Seus periféricos Logitech. <span class="hl">Um só lugar.</span>
+        </h1>
 
-<section id="telas">
-  <div class="faixa">
-    <h2>Por dentro do LogiDock</h2>
-    <p class="lead">As imagens seguem o tema do seu navegador: mude para claro ou escuro e veja as duas versões.</p>
-    <div class="galeria">
-      <figure>
-        <picture>
-          <source srcset="img/captura-mouse.png" media="(prefers-color-scheme: dark)">
-          <img src="img/captura-mouse-claro.png" loading="lazy" alt="Aba do mouse Logitech G102 no LogiDock com estágios de DPI, polling e LIGHTSYNC">
-        </picture>
-        <figcaption>Logitech G102: estágios de DPI, polling e LIGHTSYNC ao vivo</figcaption>
-      </figure>
-      <figure>
-        <picture>
-          <source srcset="img/captura-teclado.png" media="(prefers-color-scheme: dark)">
-          <img src="img/captura-teclado-claro.png" loading="lazy" alt="Aba do teclado Logitech G213 no LogiDock com 5 zonas RGB e efeitos animados">
-        </picture>
-        <figcaption>Logitech G213: 5 zonas RGB e efeitos animados na silhueta</figcaption>
-      </figure>
-      <figure>
-        <picture>
-          <source srcset="img/captura-webcam.png" media="(prefers-color-scheme: dark)">
-          <img src="img/captura-webcam-claro.png" loading="lazy" alt="Aba da Webcam C525 no LogiDock com controles V4L2 agrupados">
-        </picture>
-        <figcaption>Webcam C525: controles V4L2 agrupados com detecção Auto/Manual</figcaption>
-      </figure>
-    </div>
-  </div>
-</section>
+        <p class="hero-lead choreo" style="--d:105ms">
+          DPI exato no mouse, 5 zonas RGB animadas no teclado e controles V4L2 na webcam — tudo num app nativo GTK4 para Linux, sem daemon pesado nem YAML.
+        </p>
 
-<section id="instalar" class="alt">
-  <div class="faixa">
-    <h2>Instale no Linux</h2>
-    <p class="lead">Instalação limpa para o seu usuário em <code>~/.local</code> ou via pacote Flatpak.</p>
-    <div class="instalar">
-      <div class="cartao">
-        <h3>Instalação local (recomendada agora)</h3>
-        <ol>
-          <li>Clone o repositório e rode <code>./install.sh</code> — instala em <code>~/.local</code> sem precisar de <code>sudo</code>.</li>
-          <li>Para liberar o RGB do teclado G213 sem root, rode também <code>./install.sh --udev</code> uma única vez.</li>
-        </ol>
-        <pre>git clone https://github.com/kassiobraga/logidock.git
-cd logidock
-./install.sh
-./install.sh --udev</pre>
-        <p class="nota" style="text-align:left">No Debian/Ubuntu/Mint, o mouse G102 usa o serviço <code>ratbagd</code> (<code>sudo apt install ratbagd</code>).</p>
-      </div>
-      <div class="cartao">
-        <h3>Pacote Flatpak</h3>
-        <ol>
-          <li>Baixe <code>LogiDock.flatpak</code> na página de <a href="https://github.com/kassiobraga/logidock/releases">Releases do GitHub</a>.</li>
-          <li>Instale para o seu usuário com o comando abaixo (ou abrindo o arquivo pelo Gerenciador de Aplicativos).</li>
-        </ol>
-        <pre>flatpak install --user LogiDock.flatpak</pre>
-        <p class="nota" style="text-align:left">Para controlar o RGB do teclado G213 sem root no Flatpak, instale a regra <code>data/udev/99-logidock-logitech.rules</code> em <code>/etc/udev/rules.d/</code> e recarregue com <code>sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger</code>.</p>
-      </div>
-    </div>
-  </div>
-</section>
+        <div class="hero-cta choreo" style="--d:155ms">
+          <a class="btn btn-primary" href="#instalar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Instalar no Linux
+          </a>
+          <a class="btn btn-secondary" href="#demo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4"/>
+            </svg>
+            Ver demonstração
+          </a>
+        </div>
 
-<section id="roadmap">
-  <div class="faixa">
-    <h2>Roadmap</h2>
-    <p class="lead">O que já funciona hoje e os próximos passos do projeto.</p>
-    <div class="linha">
-      <div class="marco feito"><span class="ponto"></span>
-        <h3>0.2 <span class="etiqueta">disponível</span></h3>
-        <p>Suporte completo ao Logitech G102, G213 (5 zonas RGB) e Webcam C525, silhuetas 2D técnicas e temas Escuro/Claro.</p>
+        <p class="hero-footnote choreo" style="--d:195ms">
+          Linux Mint, Ubuntu, Fedora, Pop!_OS e derivados · Sem root no dia a dia · Projeto independente (não afiliado à Logitech)
+        </p>
       </div>
-      <div class="marco"><span class="ponto"></span>
-        <h3>0.3 <span class="etiqueta neutra">próxima</span></h3>
-        <p>Remapeamento visual de botões do mouse e perfis automáticos por aplicativo.</p>
-      </div>
-      <div class="marco"><span class="ponto"></span>
-        <h3>0.4</h3>
-        <p>Preview de vídeo ao vivo da webcam dentro da aba C525 e suporte a novos mouses Logitech (MX Master / G Pro).</p>
-      </div>
-      <div class="marco"><span class="ponto"></span>
-        <h3>1.0</h3>
-        <p>Repositório Flatpak assinado com atualização automática e publicação no Flathub.</p>
-      </div>
-    </div>
-  </div>
-</section>
 
-<section class="alt">
-  <div class="faixa">
-    <h2>Perguntas frequentes</h2>
-    <div style="max-width:760px;margin-top:24px">
-      <details><summary>É grátis?</summary><p>Sim. O LogiDock é software livre, com licença MIT, e todo o código está disponível no GitHub.</p></details>
-      <details><summary>Quais periféricos funcionam hoje?</summary><p>Mouse Logitech G102 / G203 LIGHTSYNC (e outros mouses compatíveis com <code>libratbag</code>), teclado Logitech G213 Prodigy (5 zonas RGB via HID++) e Webcam Logitech C525 (e webcams UVC/V4L2).</p></details>
-      <details><summary>Precisa de root?</summary><p>Não no dia a dia. O mouse conversa com o <code>ratbagd</code> via D-Bus, a webcam usa o V4L2 nativo do kernel e o teclado precisa apenas de uma regra udev instalada uma única vez com <code>./install.sh --udev</code>.</p></details>
-      <details><summary>Funciona no Mint/Ubuntu/Fedora?</summary><p>Sim. A instalação local funciona em distribuições com Python 3.10+, GTK 4.12+, libadwaita 1.4+ e librsvg (como Linux Mint 22, Ubuntu 24.04+, Fedora e derivados), além do pacote Flatpak.</p></details>
-      <details><summary>Como desinstalo?</summary><p>Na instalação local, rode <code>./uninstall.sh</code> dentro da pasta do projeto. No Flatpak, rode <code>flatpak uninstall --user io.github.kassiobraga.LogiDock</code>. Suas preferências em <code>~/.config/logidock</code> são mantidas.</p></details>
+      <!-- INTERACTIVE LINUX DEMO STAGE -->
+      <div class="stage-shell choreo" id="demo" style="--d:220ms" aria-label="Demonstração interativa do LogiDock no Linux">
+        <div class="scene-bar">
+          <div class="segmented" role="tablist" aria-label="Cenas da demonstração" id="scene-tabs">
+            <div class="seg-indicator" id="seg-indicator" aria-hidden="true"></div>
+            <button class="seg-btn" role="tab" aria-selected="true" data-scene="0" type="button">
+              <span class="seg-num">01</span> Mouse G102 · DPI &amp; Polling
+            </button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-scene="1" type="button">
+              <span class="seg-num">02</span> Mouse G102 · LIGHTSYNC
+            </button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-scene="2" type="button">
+              <span class="seg-num">03</span> Teclado G213 · 5 Zonas RGB
+            </button>
+            <button class="seg-btn" role="tab" aria-selected="false" data-scene="3" type="button">
+              <span class="seg-num">04</span> Webcam C525 · V4L2
+            </button>
+          </div>
+
+          <div class="stage-controls">
+            <span class="hint-pill">Clique nos controles ou passe o mouse</span>
+            <button class="play-btn" id="toggle-play" type="button" aria-pressed="false">
+              <svg id="play-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="4" width="4" height="16" rx="1"/>
+                <rect x="14" y="4" width="4" height="16" rx="1"/>
+              </svg>
+              <span id="play-label">Pausar</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="linux-screen" id="linux-screen">
+          <div class="linux-wallpaper"></div>
+
+          <div class="gnome-panel">
+            <div class="gnome-left">
+              <span class="gnome-pill"></span>
+              <span>Atividades</span>
+              <span style="opacity:.48">LogiDock</span>
+            </div>
+            <div class="tabular">seg 18:25</div>
+            <div class="gnome-right">
+              <span class="gnome-dot" title="ratbagd &amp; HID++ conectados"></span>
+              <span>PT-BR</span>
+              <span>USB</span>
+            </div>
+          </div>
+
+          <div class="scene-progress-track">
+            <div class="scene-progress-fill" id="scene-progress"></div>
+          </div>
+
+          <div class="osd-key" id="osd-key">2300 DPI · 1000 Hz</div>
+
+          <div class="desktop-area">
+            <div class="logidock-win" id="logidock-win">
+              <!-- Sidebar -->
+              <aside class="ld-sidebar" aria-label="Dispositivos detectados">
+                <div class="ld-side-head">
+                  <div class="ld-side-title">
+                    <span class="ld-side-dot"></span>
+                    <span>LogiDock</span>
+                  </div>
+                  <button class="ld-ico-btn" type="button"
+                    data-tip-title="Atualizar dispositivos"
+                    data-tip-kbd="D-Bus / HID++"
+                    data-tip-desc="Reescaneia mouses via ratbagd, teclados HID++ e webcams V4L2 conectadas.">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                  </button>
+                </div>
+
+                <div class="ld-side-label">Dispositivos</div>
+                <div class="ld-dev-list">
+                  <button class="ld-dev-btn active" id="nav-dev-mouse" type="button" data-goto-scene="0"
+                    data-tip-title="Logitech G102 LIGHTSYNC"
+                    data-tip-kbd="ratbagd"
+                    data-tip-desc="Controla estágios de DPI exatos de hardware, polling até 1000 Hz e LED LIGHTSYNC.">
+                    <span class="ld-dev-ico">
+                      <svg width="16" height="16" viewBox="0 0 28 28" fill="none"><path d="M 14 4 C 18.6 4, 21 7.4, 21 13.5 C 21 19.8, 18.6 24, 14 24 C 9.4 24, 7 19.8, 7 13.5 C 7 7.4, 9.4 4, 14 4 Z" stroke="currentColor" stroke-width="1.8"/><line x1="14" y1="8" x2="14" y2="11.5" stroke="#22B8FF" stroke-width="2" stroke-linecap="round"/></svg>
+                    </span>
+                    <div>
+                      <div class="ld-dev-name">G102 Mouse</div>
+                      <div class="ld-dev-sub" id="side-mouse-sub">2300 DPI · 1000 Hz</div>
+                    </div>
+                  </button>
+
+                  <button class="ld-dev-btn" id="nav-dev-kbd" type="button" data-goto-scene="2"
+                    data-tip-title="Logitech G213 Prodigy"
+                    data-tip-kbd="HID++ /dev/hidraw"
+                    data-tip-desc="Envia pacotes HID++ direto para as 5 zonas RGB, sem precisar rodar como root.">
+                    <span class="ld-dev-ico">
+                      <svg width="16" height="16" viewBox="0 0 28 28" fill="none"><rect x="3" y="7" width="22" height="14" rx="2.6" stroke="currentColor" stroke-width="1.8"/><line x1="6.5" y1="11.5" x2="21.5" y2="11.5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 1.8"/><line x1="8.5" y1="17" x2="19.5" y2="17" stroke="#22B8FF" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    </span>
+                    <div>
+                      <div class="ld-dev-name">G213 Teclado</div>
+                      <div class="ld-dev-sub" id="side-kbd-sub">5 zonas RGB · 100%</div>
+                    </div>
+                  </button>
+
+                  <button class="ld-dev-btn" id="nav-dev-cam" type="button" data-goto-scene="3"
+                    data-tip-title="Webcam Logitech C525"
+                    data-tip-kbd="ioctl V4L2"
+                    data-tip-desc="Ajusta 17 controles nativos do kernel (foco, exposição, brilho, zoom e Pan/Tilt).">
+                    <span class="ld-dev-ico">
+                      <svg width="16" height="16" viewBox="0 0 28 28" fill="none"><rect x="4" y="6" width="20" height="11.5" rx="3.4" stroke="currentColor" stroke-width="1.8"/><circle cx="11.5" cy="11.8" r="2.8" stroke="#F59E0B" stroke-width="1.7"/><path d="M 11.5 17.5 L 11.5 20.5 M 8 21.5 L 20 21.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    </span>
+                    <div>
+                      <div class="ld-dev-name">Webcam C525</div>
+                      <div class="ld-dev-sub" id="side-cam-sub">Foco manual · Zoom 3x</div>
+                    </div>
+                  </button>
+                </div>
+
+                <div class="ld-side-foot">
+                  <span>Hardware sync</span>
+                  <span class="ld-live-pill">Ativo</span>
+                </div>
+              </aside>
+
+              <!-- Main Content -->
+              <div class="ld-main">
+                <div class="ld-header">
+                  <div class="ld-header-left">
+                    <span class="ld-header-title" id="ld-header-title">Logitech G102 LIGHTSYNC</span>
+                    <span class="ld-header-badge" id="ld-header-badge">ratbagd · 1000 Hz</span>
+                  </div>
+                  <div class="ld-header-right">
+                    <button class="ld-ico-btn" type="button"
+                      data-tip-title="Memória integrada"
+                      data-tip-kbd="On-board"
+                      data-tip-desc="Grava DPI e iluminação direto no chip do mouse; não precisa manter daemon rodando.">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>
+                    </button>
+                    <div class="ld-win-ctrls" aria-hidden="true">
+                      <span>&minus;</span>
+                      <span>□</span>
+                      <span class="ld-close-cyan">×</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ld-views">
+                  <!-- VIEW MOUSE (cenas 0 e 1) -->
+                  <div class="ld-view ld-view-split active" id="view-mouse">
+                    <div class="ld-sil-card">
+                      <svg class="ld-sil-svg" viewBox="0 0 220 268" aria-label="Silhueta técnica 2D do mouse Logitech G102">
+                        <defs>
+                          <clipPath id="demo-g102-clip">
+                            <path d="M 64 45.1 C 80 39, 98 37, 110 37 C 122 37, 140 39, 156 45.1 Q 158.5 46.2, 159.2 49 C 163.5 78, 172 112, 172 140 C 172 192, 150 246, 110 246 C 70 246, 48 192, 48 140 C 48 112, 56.5 78, 60.8 49 Q 61.5 46.2, 64 45.1 Z"/>
+                          </clipPath>
+                          <linearGradient id="demo-g102-fade" x1="0" y1="158" x2="0" y2="242" gradientUnits="userSpaceOnUse">
+                            <stop offset="0%" stop-color="#22B8FF" stop-opacity="0" id="g102-stop0"/>
+                            <stop offset="22%" stop-color="#22B8FF" stop-opacity="0.72" id="g102-stop1"/>
+                            <stop offset="100%" stop-color="#22B8FF" stop-opacity="1" id="g102-stop2"/>
+                          </linearGradient>
+                          <filter id="demo-g102-glow" x="-30%" y="-30%" width="160%" height="160%">
+                            <feGaussianBlur stdDeviation="3.8"/>
+                          </filter>
+                        </defs>
+                        <!-- Cable & 3-rib strain relief -->
+                        <line x1="110" y1="2" x2="110" y2="10" stroke="rgba(236,236,238,0.52)" stroke-width="2.2" stroke-linecap="round"/>
+                        <rect x="108" y="10" width="4" height="19" fill="#232327" stroke="rgba(236,236,238,0.52)" stroke-width="1.3"/>
+                        <rect x="104" y="10.5" width="12" height="3.6" rx="1.4" fill="#232327" stroke="rgba(236,236,238,0.52)" stroke-width="1.3"/>
+                        <rect x="104" y="16.2" width="12" height="3.6" rx="1.4" fill="#232327" stroke="rgba(236,236,238,0.52)" stroke-width="1.3"/>
+                        <rect x="104" y="21.9" width="12" height="3.6" rx="1.4" fill="#232327" stroke="rgba(236,236,238,0.52)" stroke-width="1.3"/>
+                        <!-- Side thumb buttons -->
+                        <path d="M 48.2 96 L 54 96 L 54 122 L 45.2 122 Q 44.2 122, 44.4 120.4 L 46.8 97.6 Q 47 96, 48.2 96 Z" fill="#232327" stroke="rgba(236,236,238,0.52)" stroke-width="1.5" stroke-linejoin="round"/>
+                        <rect x="44" y="127" width="10" height="25" rx="2.2" fill="#232327" stroke="rgba(236,236,238,0.52)" stroke-width="1.5"/>
+                        <!-- Body -->
+                        <path d="M 64 45.1 C 80 39, 98 37, 110 37 C 122 37, 140 39, 156 45.1 Q 158.5 46.2, 159.2 49 C 163.5 78, 172 112, 172 140 C 172 192, 150 246, 110 246 C 70 246, 48 192, 48 140 C 48 112, 56.5 78, 60.8 49 Q 61.5 46.2, 64 45.1 Z" fill="#232327"/>
+                        <!-- LIGHTSYNC parallel rim + geometric G emblem -->
+                        <g clip-path="url(#demo-g102-clip)" id="g102-rgb-group">
+                          <path d="M 53.8 158.0 C 58.9 203.8, 79.8 241.3, 110.0 241.3 C 140.2 241.3, 161.1 203.8, 166.2 158.0" fill="none" stroke="url(#demo-g102-fade)" stroke-width="6.6" stroke-linecap="round" opacity="0.45" filter="url(#demo-g102-glow)" id="g102-rim-glow"/>
+                          <path d="M 53.8 158.0 C 58.9 203.8, 79.8 241.3, 110.0 241.3 C 140.2 241.3, 161.1 203.8, 166.2 158.0" fill="none" stroke="url(#demo-g102-fade)" stroke-width="2.2" stroke-linecap="round" id="g102-rim-core"/>
+                          <g fill="#22B8FF" opacity="0.45" filter="url(#demo-g102-glow)" id="g102-logo-glow">
+                            <path d="M 110 186.5 A 11.5 11.5 0 1 0 110 209.5 L 110 204.3 A 6.3 6.3 0 1 1 110 191.7 Z"/>
+                            <path d="M 110.4 196.4 L 121.2 196.4 L 121.2 207.2 L 116.2 207.2 L 116.2 201.3 L 110.4 201.3 Z"/>
+                          </g>
+                          <g fill="#22B8FF" id="g102-logo-core">
+                            <path d="M 110 186.5 A 11.5 11.5 0 1 0 110 209.5 L 110 204.3 A 6.3 6.3 0 1 1 110 191.7 Z"/>
+                            <path d="M 110.4 196.4 L 121.2 196.4 L 121.2 207.2 L 116.2 207.2 L 116.2 201.3 L 110.4 201.3 Z"/>
+                          </g>
+                        </g>
+                        <!-- Outer outline + seams + wheel -->
+                        <path d="M 64 45.1 C 80 39, 98 37, 110 37 C 122 37, 140 39, 156 45.1 Q 158.5 46.2, 159.2 49 C 163.5 78, 172 112, 172 140 C 172 192, 150 246, 110 246 C 70 246, 48 192, 48 140 C 48 112, 56.5 78, 60.8 49 Q 61.5 46.2, 64 45.1 Z" fill="none" stroke="rgba(236,236,238,0.58)" stroke-width="2" stroke-linejoin="round"/>
+                        <line x1="101" y1="102" x2="49.2" y2="124.1" stroke="rgba(236,236,238,0.28)" stroke-width="1.35" stroke-linecap="round"/>
+                        <line x1="119" y1="102" x2="170.8" y2="124.1" stroke="rgba(236,236,238,0.28)" stroke-width="1.35" stroke-linecap="round"/>
+                        <path d="M 101 28.9 L 103 28 L 117 28 L 119 28.9 L 119 103 A 9 9 0 0 1 101 103 Z" fill="none" stroke="rgba(236,236,238,0.28)" stroke-width="1.3" stroke-linejoin="round"/>
+                        <rect x="104" y="46" width="12" height="32" rx="4.5" fill="none" stroke="rgba(236,236,238,0.58)" stroke-width="1.35"/>
+                        <line x1="106" y1="53" x2="114" y2="53" stroke="rgba(236,236,238,0.34)" stroke-width="1.15" stroke-linecap="round"/>
+                        <line x1="106" y1="60" x2="114" y2="60" stroke="rgba(236,236,238,0.34)" stroke-width="1.15" stroke-linecap="round"/>
+                        <line x1="106" y1="67" x2="114" y2="67" stroke="rgba(236,236,238,0.34)" stroke-width="1.15" stroke-linecap="round"/>
+                        <rect x="105" y="87" width="10" height="18" rx="5" fill="none" stroke="rgba(236,236,238,0.58)" stroke-width="1.25"/>
+                        <circle cx="110" cy="96" r="1.4" fill="rgba(236,236,238,0.65)"/>
+                      </svg>
+                      <div class="ld-sil-caption">
+                        <span>G102 · LIGHTSYNC</span>
+                        <span id="g102-sil-color">#22B8FF</span>
+                      </div>
+                    </div>
+
+                    <div class="ld-ctrl-col">
+                      <!-- DPI + Polling Card -->
+                      <div class="ld-group-card">
+                        <div class="ld-row-top">
+                          <div>
+                            <div class="ld-row-label">Sensibilidade (DPI)</div>
+                            <div class="ld-row-sub">Estágios exatos de hardware · clique para testar</div>
+                          </div>
+                          <div class="ld-dpi-readout" id="demo-dpi-readout">
+                            <span id="demo-dpi-num">1100</span>
+                            <span style="font-size:11px;font-weight:600;color:rgba(244,245,248,0.6)">DPI</span>
+                          </div>
+                        </div>
+
+                        <div class="ld-slider-track">
+                          <div class="ld-slider-fill" id="demo-dpi-fill" style="width:14%"></div>
+                          <div class="ld-slider-thumb" id="demo-dpi-thumb" style="left:14%"></div>
+                        </div>
+
+                        <div class="ld-pill-row" id="demo-dpi-pills">
+                          <button class="ld-pill-btn active" type="button" data-dpi="1100">1100</button>
+                          <button class="ld-pill-btn" type="button" data-dpi="1600">1600</button>
+                          <button class="ld-pill-btn" type="button" data-dpi="2300">2300</button>
+                          <button class="ld-pill-btn" type="button" data-dpi="3200">3200</button>
+                          <button class="ld-pill-btn" type="button" data-dpi="8000">8000</button>
+                        </div>
+                      </div>
+
+                      <!-- Polling + LIGHTSYNC Mode Card -->
+                      <div class="ld-group-card">
+                        <div class="ld-row-top">
+                          <div>
+                            <div class="ld-row-label">Taxa de polling</div>
+                            <div class="ld-row-sub">Intervalo USB de relatório</div>
+                          </div>
+                          <span class="ld-header-badge" id="demo-polling-badge"
+                            data-tip-title="Polling 1000 Hz"
+                            data-tip-kbd="1 ms"
+                            data-tip-desc="Atualização máxima de posição via libratbag, ideal para resposta instantânea.">1000 Hz · 1 ms</span>
+                        </div>
+
+                        <div class="ld-row-top" style="padding-top:4px;border-top:1px solid rgba(255,255,255,0.06)">
+                          <div>
+                            <div class="ld-row-label">Iluminação LIGHTSYNC</div>
+                            <div class="ld-row-sub" id="demo-rgb-desc">Modo fixo · Azul G · Brilho 90%</div>
+                          </div>
+                        </div>
+
+                        <div class="ld-pill-row" id="demo-rgb-pills">
+                          <button class="ld-pill-btn active" type="button" data-rgb="azul">
+                            <span class="sw" style="background:#22B8FF"></span>Azul G
+                          </button>
+                          <button class="ld-pill-btn" type="button" data-rgb="ciclo">
+                            <span class="sw" style="background:linear-gradient(135deg,#22B8FF,#A855F7,#F59E0B)"></span>Ciclo de cores
+                          </button>
+                          <button class="ld-pill-btn" type="button" data-rgb="respiracao">
+                            <span class="sw" style="background:#38D9A9"></span>Respiração
+                          </button>
+                        </div>
+
+                        <div class="ld-slider-track">
+                          <div class="ld-slider-fill" id="demo-bright-fill" style="width:90%"></div>
+                          <div class="ld-slider-thumb" id="demo-bright-thumb" style="left:90%"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- VIEW KEYBOARD G213 (cena 2) -->
+                  <div class="ld-view ld-view-stack" id="view-kbd">
+                    <div class="ld-sil-card wide">
+                      <svg class="ld-sil-svg" viewBox="0 0 560 206" aria-label="Silhueta técnica 2D do teclado Logitech G213 em 5 zonas">
+                        <defs>
+                          <filter id="demo-g213-glow" x="-15%" y="-25%" width="130%" height="150%">
+                            <feGaussianBlur stdDeviation="5.5"/>
+                          </filter>
+                        </defs>
+                        <!-- Cable -->
+                        <line x1="406.5" y1="1" x2="406.5" y2="7" stroke="rgba(236,236,238,0.52)" stroke-width="2.2" stroke-linecap="round"/>
+                        <rect x="404.5" y="7" width="4" height="12" fill="#232327" stroke="rgba(236,236,238,0.52)" stroke-width="1.2"/>
+                        <!-- Chassis + palm rest -->
+                        <path d="M 22 19 L 538 19 Q 545 19, 545 26 L 545 149 L 15 149 L 15 26 Q 15 19, 22 19 Z" fill="#232327" stroke="rgba(236,236,238,0.55)" stroke-width="1.75" stroke-linejoin="round"/>
+                        <path d="M 15 149 L 545 149 L 545 186 Q 545 195, 536 195 L 24 195 Q 15 195, 15 186 Z" fill="#1F1F23" stroke="rgba(236,236,238,0.55)" stroke-width="1.75" stroke-linejoin="round"/>
+                        <!-- Geometric G logo -->
+                        <g id="g213-logo" fill="#22B8FF">
+                          <path d="M 39 24.7 A 7.8 7.8 0 1 0 39 40.3 L 39 36.8 A 4.3 4.3 0 1 1 39 28.2 Z"/>
+                          <path d="M 39.3 31.4 L 46.6 31.4 L 46.6 38.7 L 43.2 38.7 L 43.2 34.7 L 39.3 34.7 Z"/>
+                        </g>
+                        <!-- 5 Zone Underglow Bands -->
+                        <g filter="url(#demo-g213-glow)" opacity="0.34">
+                          <rect id="g213-band-0" x="26" y="45" width="102" height="98" rx="6" fill="#22B8FF"/>
+                          <rect id="g213-band-1" x="130" y="45" width="104" height="98" rx="6" fill="#0EA5E9"/>
+                          <rect id="g213-band-2" x="236" y="45" width="124" height="98" rx="6" fill="#38C6FF"/>
+                          <rect id="g213-band-3" x="364" y="45" width="76" height="98" rx="6" fill="#0284C7"/>
+                          <rect id="g213-band-4" x="442" y="45" width="90" height="98" rx="6" fill="#7DD3FC"/>
+                        </g>
+                        <!-- Stylized Keycaps across 5 zones -->
+                        <g id="g213-keys-layer"></g>
+                        <!-- Media buttons top right -->
+                        <circle cx="456" cy="32.5" r="5.5" fill="#1A1A1E" stroke="rgba(236,236,238,0.5)" stroke-width="1"/>
+                        <rect x="475" y="27.4" width="54" height="10.2" rx="5.1" fill="#1A1A1E" stroke="rgba(236,236,238,0.5)" stroke-width="1"/>
+                      </svg>
+                      <div class="ld-sil-caption">
+                        <span>G213 Prodigy · HID++ direto</span>
+                        <span id="g213-preset-label">Preset: Logitech Blue</span>
+                      </div>
+                    </div>
+
+                    <div class="ld-group-card">
+                      <div class="ld-row-top" style="flex-wrap:wrap">
+                        <div>
+                          <div class="ld-row-label">5 Zonas RGB · Presets e onda ao vivo</div>
+                          <div class="ld-row-sub">Clique em um preset para atualizar as 5 zonas imediatamente</div>
+                        </div>
+                        <div class="ld-pill-row" id="demo-g213-presets">
+                          <button class="ld-pill-btn active" type="button" data-preset="blue">Logitech Blue</button>
+                          <button class="ld-pill-btn" type="button" data-preset="rainbow">Arco-íris</button>
+                          <button class="ld-pill-btn" type="button" data-preset="fire">Fogo</button>
+                          <button class="ld-pill-btn" type="button" data-preset="neon">Neon</button>
+                        </div>
+                      </div>
+
+                      <div class="ld-zones-strip" id="demo-zones-strip">
+                        <div class="ld-zone-chip"><span>Zona 1</span><span class="ld-zone-swatch" id="z-sw-0" style="background:#22B8FF"></span></div>
+                        <div class="ld-zone-chip"><span>Zona 2</span><span class="ld-zone-swatch" id="z-sw-1" style="background:#0EA5E9"></span></div>
+                        <div class="ld-zone-chip"><span>Zona 3</span><span class="ld-zone-swatch" id="z-sw-2" style="background:#38C6FF"></span></div>
+                        <div class="ld-zone-chip"><span>Zona 4</span><span class="ld-zone-swatch" id="z-sw-3" style="background:#0284C7"></span></div>
+                        <div class="ld-zone-chip"><span>Zona 5</span><span class="ld-zone-swatch" id="z-sw-4" style="background:#7DD3FC"></span></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- VIEW WEBCAM C525 (cena 3) -->
+                  <div class="ld-view ld-view-split" id="view-cam">
+                    <div class="ld-sil-card">
+                      <svg class="ld-sil-svg" viewBox="0 0 260 182" aria-label="Silhueta técnica 2D da Webcam Logitech C525">
+                        <defs>
+                          <clipPath id="demo-c525-clip">
+                            <path d="M 66 24 C 96 18, 164 18, 194 24 Q 214 28, 216 52 L 216 80 Q 214 104, 194 108 C 164 114, 96 114, 66 108 Q 46 104, 44 80 L 44 52 Q 46 28, 66 24 Z"/>
+                          </clipPath>
+                          <filter id="demo-c525-glow" x="-120%" y="-40%" width="340%" height="180%">
+                            <feGaussianBlur stdDeviation="3.2"/>
+                          </filter>
+                        </defs>
+                        <!-- Fold-and-go clip base -->
+                        <path d="M 74 128 L 186 128 Q 192 128, 191 135 L 188 156 Q 186 164, 175 164 L 85 164 Q 74 164, 72 156 L 69 135 Q 68 128, 74 128 Z" fill="#1D1D21" stroke="rgba(236,236,238,0.55)" stroke-width="1.6" stroke-linejoin="round"/>
+                        <path d="M 80 115 L 180 115 Q 191 115, 192 122 L 192 126 Q 190 130, 181 130 L 79 130 Q 70 130, 68 126 L 68 122 Q 69 115, 80 115 Z" fill="#232327" stroke="rgba(236,236,238,0.55)" stroke-width="1.5" stroke-linejoin="round"/>
+                        <rect x="115" y="108" width="30" height="12" rx="3" fill="#1D1D21" stroke="rgba(236,236,238,0.55)" stroke-width="1.4"/>
+                        <!-- Head -->
+                        <path d="M 66 24 C 96 18, 164 18, 194 24 Q 214 28, 216 52 L 216 80 Q 214 104, 194 108 C 164 114, 96 114, 66 108 Q 46 104, 44 80 L 44 52 Q 46 28, 66 24 Z" fill="#232327"/>
+                        <!-- Signature curved amber LED left of lens -->
+                        <g clip-path="url(#demo-c525-clip)">
+                          <path d="M 74.5 50.5 Q 71.2 64.5, 74.5 78.5" fill="none" stroke="#F59E0B" stroke-width="7.2" stroke-linecap="round" opacity="0.46" filter="url(#demo-c525-glow)"/>
+                          <path d="M 74.5 50.5 Q 71.2 64.5, 74.5 78.5" fill="none" stroke="#F59E0B" stroke-width="2.9" stroke-linecap="round"/>
+                        </g>
+                        <path d="M 66 24 C 96 18, 164 18, 194 24 Q 214 28, 216 52 L 216 80 Q 214 104, 194 108 C 164 114, 96 114, 66 108 Q 46 104, 44 80 L 44 52 Q 46 28, 66 24 Z" fill="none" stroke="rgba(236,236,238,0.58)" stroke-width="1.9" stroke-linejoin="round"/>
+                        <path d="M 48 92 C 90 97, 170 97, 212 92" fill="none" stroke="rgba(236,236,238,0.30)" stroke-width="1.25" stroke-linecap="round"/>
+                        <!-- Circular lens bezel + widescreen optical glass -->
+                        <circle cx="118" cy="64" r="30.5" fill="#19191D" stroke="rgba(236,236,238,0.55)" stroke-width="1.6"/>
+                        <circle cx="118" cy="64" r="25.5" fill="none" stroke="rgba(236,236,238,0.28)" stroke-width="1.0"/>
+                        <path d="M 98 51 C 106 48.5, 130 48.5, 138 51 C 142 58, 142 70, 138 77 C 130 79.5, 106 79.5, 98 77 C 94 70, 94 58, 98 51 Z" fill="#232327" stroke="rgba(236,236,238,0.55)" stroke-width="1.35" stroke-linejoin="round"/>
+                        <!-- Inner lens responds slightly to zoom -->
+                        <g id="c525-lens-core" style="transform-origin: 118px 64px; transition: transform 320ms var(--ease-out)">
+                          <circle cx="118" cy="64" r="11.5" fill="#19191D" stroke="#22B8FF" stroke-width="1.4"/>
+                          <circle cx="118" cy="64" r="6.2" fill="none" stroke="rgba(236,236,238,0.42)" stroke-width="1.15"/>
+                          <circle cx="115.2" cy="61.2" r="1.9" fill="#F59E0B" opacity="0.85"/>
+                        </g>
+                        <!-- 5-dot mic grille -->
+                        <circle cx="162" cy="57" r="1.3" fill="rgba(236,236,238,0.55)"/>
+                        <circle cx="162" cy="64" r="1.3" fill="rgba(236,236,238,0.55)"/>
+                        <circle cx="162" cy="71" r="1.3" fill="rgba(236,236,238,0.55)"/>
+                        <circle cx="167.5" cy="60.5" r="1.3" fill="rgba(236,236,238,0.55)"/>
+                        <circle cx="167.5" cy="67.5" r="1.3" fill="rgba(236,236,238,0.55)"/>
+                      </svg>
+                      <div class="ld-sil-caption">
+                        <span>C525 · /dev/video0</span>
+                        <span style="color:#F59E0B">LED Âmbar</span>
+                      </div>
+                    </div>
+
+                    <div class="ld-ctrl-col">
+                      <div class="ld-group-card">
+                        <div class="ld-row-top">
+                          <div>
+                            <div class="ld-row-label">Foco automático (Auto Focus)</div>
+                            <div class="ld-row-sub" id="cam-focus-sub">Ativo · foco manual bloqueado</div>
+                          </div>
+                          <button class="ld-switch on" id="cam-af-switch" type="button" role="switch" aria-checked="true" aria-label="Alternar foco automático"></button>
+                        </div>
+                        <div class="ld-ctrl-dim locked" id="cam-manual-focus-wrap">
+                          <div class="ld-row-top" style="margin-bottom:6px">
+                            <span class="ld-row-sub">Foco manual (V4L2)</span>
+                            <span class="ld-row-sub tabular" id="cam-focus-val">Bloqueado</span>
+                          </div>
+                          <div class="ld-slider-track">
+                            <div class="ld-slider-fill" id="cam-focus-fill" style="width:42%"></div>
+                            <div class="ld-slider-thumb" id="cam-focus-thumb" style="left:42%"></div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="ld-group-card">
+                        <div class="ld-row-top">
+                          <div>
+                            <div class="ld-row-label">Zoom digital &amp; Pan / Tilt</div>
+                            <div class="ld-row-sub" id="cam-ptz-sub">Pan/Tilt desbloqueiam em Zoom &gt; 1x</div>
+                          </div>
+                          <div class="ld-pill-row" id="cam-zoom-pills">
+                            <button class="ld-pill-btn active" type="button" data-zoom="1">1x</button>
+                            <button class="ld-pill-btn" type="button" data-zoom="2">2x</button>
+                            <button class="ld-pill-btn" type="button" data-zoom="3">3x</button>
+                          </div>
+                        </div>
+
+                        <div class="ld-ctrl-dim locked" id="cam-ptz-wrap">
+                          <div class="ld-row-top" style="margin-bottom:6px">
+                            <span class="ld-row-sub">Pan horizontal</span>
+                            <span class="ld-row-sub tabular" id="cam-pan-val">0 (1x bloqueado)</span>
+                          </div>
+                          <div class="ld-slider-track">
+                            <div class="ld-slider-fill" id="cam-pan-fill" style="width:50%"></div>
+                            <div class="ld-slider-thumb" id="cam-pan-thumb" style="left:50%"></div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tooltip-bubble" id="tooltip-bubble" role="tooltip" aria-hidden="true">
+            <div class="tt-head">
+              <span class="tt-title" id="tt-title"></span>
+              <span class="tt-kbd" id="tt-kbd"></span>
+            </div>
+            <p class="tt-desc" id="tt-desc"></p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
-</section>
+
+  <!-- BENTO GRID: 6 CARDS COM MINI-PALCOS ANIMADOS -->
+  <section id="recursos">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Feito para o hardware real</div>
+        <h2>Controle direto, sem camadas desnecessárias</h2>
+        <p class="section-lead">
+          Mouse, teclado e webcam num único aplicativo leve em Python + GTK 4 + libadwaita. Conectou, ajustou, gravou no dispositivo.
+        </p>
+      </div>
+
+      <div class="features-grid">
+        <!-- 1. DPI com precisao de hardware -->
+        <article class="feature-card">
+          <div class="feat-stage" aria-hidden="true">
+            <div class="mini-dpi-box">
+              <div class="mini-dpi-top">
+                <span class="mini-dpi-val" id="bento-dpi-val">2300 DPI</span>
+                <span class="mini-dpi-hz">1000 Hz</span>
+              </div>
+              <div class="mini-dpi-steps" id="bento-dpi-steps">
+                <span>800</span>
+                <span>1600</span>
+                <span class="on">2300</span>
+                <span>3200</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3>DPI com precisão de hardware</h3>
+            <p>Estágios de DPI no mouse G102 / G203 via <code>ratbagd</code> com slider em passos exatos ou valor digitado, além de polling até 1000 Hz.</p>
+          </div>
+        </article>
+
+        <!-- 2. 5 zonas RGB via HID++ direto -->
+        <article class="feature-card">
+          <div class="feat-stage" aria-hidden="true">
+            <div class="mini-rgb-bars">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+          <div>
+            <h3>5 zonas RGB via HID++ direto</h3>
+            <p>Enderece cada uma das 5 zonas do teclado Logitech G213 pelo <code>/dev/hidraw*</code> com presets, Ciclo de cores, Respiração e brilho real.</p>
+          </div>
+        </article>
+
+        <!-- 3. 17 controles V4L2 na webcam -->
+        <article class="feature-card">
+          <div class="feat-stage" aria-hidden="true">
+            <div class="mini-cam-wrap">
+              <span class="mini-cam-amber"></span>
+              <span class="mini-cam-lens"><i></i></span>
+              <div class="mini-cam-meta">
+                <span style="font-weight:700;color:var(--fg)">C525 · V4L2</span>
+                <span class="mini-cam-badge" id="bento-cam-badge">Auto / Manual</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3>17 controles V4L2 na webcam</h3>
+            <p>Brilho, contraste, exposição, foco, temperatura de cor, 50/60 Hz e Pan/Tilt/Zoom via <code>ioctl</code> nativo com bloqueio inteligente Auto/Manual.</p>
+          </div>
+        </article>
+
+        <!-- 4. Silhuetas 2D em tempo real -->
+        <article class="feature-card">
+          <div class="feat-stage" aria-hidden="true">
+            <div class="mini-sil-stage" id="bento-sil-stage">
+              <div class="mini-sil-chip active">
+                <svg width="24" height="24" viewBox="0 0 28 28" fill="none"><path d="M 14 4 C 18.6 4, 21 7.4, 21 13.5 C 21 19.8, 18.6 24, 14 24 C 9.4 24, 7 19.8, 7 13.5 C 7 7.4, 9.4 4, 14 4 Z" stroke="currentColor" stroke-width="1.8"/><path d="M 10.6 18.8 Q 14 21 17.4 18.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              </div>
+              <div class="mini-sil-chip">
+                <svg width="24" height="24" viewBox="0 0 28 28" fill="none"><rect x="3" y="7" width="22" height="14" rx="2.6" stroke="currentColor" stroke-width="1.8"/><line x1="7" y1="12" x2="21" y2="12" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2"/><line x1="9" y1="16.5" x2="19" y2="16.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </div>
+              <div class="mini-sil-chip">
+                <svg width="24" height="24" viewBox="0 0 28 28" fill="none"><rect x="4" y="6" width="20" height="11.5" rx="3.4" stroke="currentColor" stroke-width="1.8"/><circle cx="11.5" cy="11.8" r="2.8" stroke="currentColor" stroke-width="1.7"/><path d="M 11.5 17.5 L 11.5 20.5 M 8 21.5 L 20 21.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3>Silhuetas 2D em tempo real</h3>
+            <p>Desenhos vetoriais limpos do G102, G213 e C525 reagindo na hora às cores, brilho e animações configuradas na interface.</p>
+          </div>
+        </article>
+
+        <!-- 5. Sem root no dia a dia -->
+        <article class="feature-card">
+          <div class="feat-stage" aria-hidden="true">
+            <div class="mini-noroot">
+              <div class="mini-shield">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              </div>
+              <div class="mini-pills-row">
+                <span>ratbagd</span>
+                <span>V4L2</span>
+                <span>udev</span>
+              </div>
+            </div>
+          </div>
+          <div>
+            <h3>Sem root no dia a dia</h3>
+            <p>Mouse via D-Bus do <code>ratbagd</code>, webcam via V4L2 do kernel e teclado via regra <code>udev</code> instalada uma única vez com <code>--udev</code>.</p>
+          </div>
+        </article>
+
+        <!-- 6. Familia Capture: Escuro e Claro -->
+        <article class="feature-card">
+          <div class="feat-stage" aria-hidden="true">
+            <div class="mini-theme-pill">
+              <span class="mini-swatch-half mini-swatch-dark"><span class="mini-swatch-dot"></span>Dark</span>
+              <span class="mini-swatch-half mini-swatch-light"><span class="mini-swatch-dot" style="background:#0284C7"></span>Clean</span>
+            </div>
+          </div>
+          <div>
+            <h3>Família Capture · Escuro e Claro</h3>
+            <p>Mesma identidade visual refinada do Capture: grafites neutros, acento azul ciano e alternância instantânea entre Dark e Clean.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE TACTILE CONTROL BAR (#experimente) -->
+  <section id="experimente">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Experimente</div>
+        <h2>Barra tátil de controle rápido</h2>
+        <p class="section-lead">
+          Clique nas teclas abaixo ou pressione no seu teclado físico para simular trocas instantâneas de DPI e modos RGB no hardware.
+        </p>
+      </div>
+
+      <div class="kbd-showcase">
+        <div class="kbd-status-bar">
+          <div class="kbd-live">
+            <span class="kbd-live-dot" id="kbd-live-dot"></span>
+            <span id="kbd-readout">Clique em qualquer tecla ou pressione 1, 2, 3, C, R ou Z no teclado</span>
+          </div>
+          <span class="kbd-hint">Teclas físicas ativas: 1 · 2 · 3 · C · R · Z</span>
+        </div>
+
+        <div class="keycap-grid" id="keycap-grid">
+          <button class="keycap-btn" type="button" data-key="1" data-color="#22B8FF" data-msg="G102 · Estágio 1 aplicado: 1100 DPI (1000 Hz) via ratbagd">
+            <div class="keycap-top"><span class="keycap-pill">1</span><span class="keycap-badge">Mouse G102</span></div>
+            <div><div class="keycap-label">1100 DPI</div><div class="keycap-sub">Precisão para desktop e design</div></div>
+          </button>
+
+          <button class="keycap-btn" type="button" data-key="2" data-color="#0284C7" data-msg="G102 · Estágio 2 aplicado: 2300 DPI exatos gravados na memória do mouse">
+            <div class="keycap-top"><span class="keycap-pill">2</span><span class="keycap-badge">Mouse G102</span></div>
+            <div><div class="keycap-label">2300 DPI</div><div class="keycap-sub">Equilíbrio rápido para monitores 1440p</div></div>
+          </button>
+
+          <button class="keycap-btn" type="button" data-key="3" data-color="#38C6FF" data-msg="G102 · Estágio 3 aplicado: 3200 DPI com resposta de 1 ms">
+            <div class="keycap-top"><span class="keycap-pill">3</span><span class="keycap-badge">Mouse G102</span></div>
+            <div><div class="keycap-label">3200 DPI</div><div class="keycap-sub">Movimento ágil para jogos e ultrawide</div></div>
+          </button>
+
+          <button class="keycap-btn" type="button" data-key="c" data-color="#A855F7" data-msg="LIGHTSYNC · Ciclo de cores ativado com transição contínua no LED">
+            <div class="keycap-top"><span class="keycap-pill">C</span><span class="keycap-badge">LIGHTSYNC</span></div>
+            <div><div class="keycap-label">Ciclo RGB</div><div class="keycap-sub">Varredura contínua pelo espectro</div></div>
+          </button>
+
+          <button class="keycap-btn" type="button" data-key="r" data-color="#38D9A9" data-msg="LIGHTSYNC · Efeito Respiração aplicado com pulso suave">
+            <div class="keycap-top"><span class="keycap-pill">R</span><span class="keycap-badge">LIGHTSYNC</span></div>
+            <div><div class="keycap-label">Respiração</div><div class="keycap-sub">Pulso orgânico de brilho no logo G</div></div>
+          </button>
+
+          <button class="keycap-btn" type="button" data-key="z" data-color="#F59E0B" data-msg="G213 · 5 zonas RGB enviadas via HID++ direto para /dev/hidraw*">
+            <div class="keycap-top"><span class="keycap-pill">Z</span><span class="keycap-badge">Teclado G213</span></div>
+            <div><div class="keycap-label">5 Zonas</div><div class="keycap-sub">Cores independentes por bloco de teclas</div></div>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREENSHOTS GALLERY (#telas) -->
+  <section id="telas">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Interface nativa GTK 4 + libadwaita</div>
+        <h2>Por dentro do LogiDock</h2>
+        <p class="section-lead">
+          Alterne entre os temas Claro e Escuro no botão lá em cima para ver todas as telas nos dois visuais reais do aplicativo.
+        </p>
+      </div>
+
+      <div class="gallery-grid">
+        <figure class="shot-card">
+          <div class="shot-frame">
+            <img class="theme-shot"
+              src="img/captura-mouse-claro.png"
+              data-dark="img/captura-mouse.png"
+              data-light="img/captura-mouse-claro.png"
+              loading="lazy"
+              alt="Aba do mouse Logitech G102 no LogiDock com estágios de DPI, taxa de polling e LIGHTSYNC">
+          </div>
+          <figcaption>
+            <strong>Logitech G102</strong>
+            Estágios de DPI, polling até 1000 Hz e LIGHTSYNC ao vivo na silhueta.
+          </figcaption>
+        </figure>
+
+        <figure class="shot-card">
+          <div class="shot-frame">
+            <img class="theme-shot"
+              src="img/captura-teclado-claro.png"
+              data-dark="img/captura-teclado.png"
+              data-light="img/captura-teclado-claro.png"
+              loading="lazy"
+              alt="Aba do teclado Logitech G213 no LogiDock com 5 zonas RGB e efeitos animados">
+          </div>
+          <figcaption>
+            <strong>Logitech G213 Prodigy</strong>
+            5 zonas RGB independentes, presets e animações via HID++ direto.
+          </figcaption>
+        </figure>
+
+        <figure class="shot-card">
+          <div class="shot-frame">
+            <img class="theme-shot"
+              src="img/captura-webcam-claro.png"
+              data-dark="img/captura-webcam.png"
+              data-light="img/captura-webcam-claro.png"
+              loading="lazy"
+              alt="Aba da Webcam Logitech C525 no LogiDock com controles V4L2 agrupados">
+          </div>
+          <figcaption>
+            <strong>Webcam C525 (V4L2)</strong>
+            17 controles agrupados com detecção automática de bloqueio Auto/Manual.
+          </figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- INSTALLATION + ANIMATED TERMINAL (#instalar) -->
+  <section id="instalar">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Instalação</div>
+        <h2>Pronto em segundos no seu Linux</h2>
+        <p class="section-lead">
+          Instalação limpa só para o seu usuário em <code>~/.local</code> via <code>install.sh</code>, ou pacote Flatpak nos Releases do GitHub.
+        </p>
+      </div>
+
+      <div class="install-grid">
+        <div class="install-panel">
+          <div>
+            <h3>Instalação rápida (Linux Mint / Ubuntu / Fedora)</h3>
+            <p>Clona o repositório, instala em <code>~/.local</code> sem precisar de root e configura a regra <code>udev</code> uma única vez para o RGB do teclado G213.</p>
+            <div class="code-block">
+              <code id="cmd-install">git clone https://github.com/kassiobraga/logidock.git &amp;&amp; cd logidock &amp;&amp; ./install.sh --udev</code>
+              <button class="copy-btn" type="button" data-copy="cmd-install" aria-label="Copiar comando de instalação" title="Copiar comando">
+                <svg class="ico-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <svg class="ico-check" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              </button>
+            </div>
+            <p style="font-size:12.5px;color:var(--fg-muted);margin-top:10px">
+              Para o mouse G102 no Debian/Ubuntu/Mint: <code>sudo apt install ratbagd</code>
+            </p>
+          </div>
+
+          <div style="padding-top:16px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:10px">
+            <div>
+              <h3 style="font-size:15.5px;margin-bottom:4px">Prefere pacote Flatpak?</h3>
+              <p style="font-size:13.5px">Baixe o bundle <code>LogiDock.flatpak</code> diretamente na página de Releases e instale com <code>flatpak install --user</code>.</p>
+            </div>
+            <a class="btn btn-secondary btn-sm" href="https://github.com/kassiobraga/logidock/releases" target="_blank" rel="noopener" style="width:fit-content">
+              Abrir Releases no GitHub
+            </a>
+          </div>
+        </div>
+
+        <!-- Animated Linux Terminal Simulator -->
+        <div class="term-card" id="term-card">
+          <div class="term-head">
+            <div class="term-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+            <span class="term-title">bash · ~/logidock</span>
+            <div class="term-actions">
+              <button class="term-mini-btn" id="btn-replay-install" type="button">Reproduzir</button>
+              <button class="term-mini-btn" type="button" data-copy="cmd-install">Copiar</button>
+            </div>
+          </div>
+          <div class="term-body">
+            <div>
+              <div>
+                <span class="term-prompt">$</span><span class="term-cmd" id="term-typed"></span><span class="term-cursor" id="term-cursor" aria-hidden="true"></span>
+              </div>
+              <div class="term-log" style="margin-top:12px">
+                <div class="term-line" id="tl-1"><span class="term-ok">✓</span>Python 3.12 · GTK 4.14 · libadwaita 1.5 · Rsvg 2.0</div>
+                <div class="term-line" id="tl-2"><span class="term-ok">✓</span>Ícones SVG/PNG, .desktop e lançador em ~/.local/bin/logidock</div>
+                <div class="term-line" id="tl-3"><span class="term-ok">✓</span>Regra 99-logidock-logitech.rules carregada via udevadm</div>
+              </div>
+              <div class="term-progress-wrap">
+                <div class="term-progress-meta">
+                  <span id="term-stage-label">Aguardando terminal...</span>
+                  <span id="term-pct">0%</span>
+                </div>
+                <div class="term-bar-bg">
+                  <div class="term-bar-fill" id="term-bar-fill"></div>
+                </div>
+              </div>
+            </div>
+            <div class="term-done" id="term-done">
+              ✓ LogiDock pronto no menu de aplicativos!
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROADMAP (#roadmap) -->
+  <section id="roadmap">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Evolução pública</div>
+        <h2>Roadmap do LogiDock</h2>
+        <p class="section-lead">
+          Desenvolvimento aberto sob licença MIT. Acompanhe o que já está disponível e as próximas etapas planejadas.
+        </p>
+      </div>
+
+      <div class="roadmap-grid">
+        <article class="road-card">
+          <div class="road-top">
+            <span class="road-ver">v0.3</span>
+            <span class="status-pill status-done">Disponível</span>
+          </div>
+          <h3>G102, G213 e C525 ao vivo</h3>
+          <p>Suporte completo ao mouse G102 via ratbagd, teclado G213 (5 zonas RGB via HID++ direto), 17 controles V4L2 na webcam C525, silhuetas 2D técnicas e temas Escuro/Claro.</p>
+        </article>
+
+        <article class="road-card">
+          <div class="road-top">
+            <span class="road-ver">v0.4</span>
+            <span class="status-pill status-next">Próxima</span>
+          </div>
+          <h3>Perfis por app e remapeamento</h3>
+          <p>Perfis automáticos por aplicativo em foco e remapeamento visual interativo para os botões extras do mouse diretamente sobre a silhueta.</p>
+        </article>
+
+        <article class="road-card">
+          <div class="road-top">
+            <span class="road-ver">v1.0</span>
+            <span class="status-pill status-plan">Planejada</span>
+          </div>
+          <h3>Preview de vídeo e Flathub</h3>
+          <p>Preview de vídeo ao vivo dentro da aba da webcam, publicação oficial no Flathub com atualização automática e suporte a novos dispositivos Logitech.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ ACCORDION (#faq) -->
+  <section id="faq">
+    <div class="container">
+      <div class="section-head">
+        <div class="eyebrow">Perguntas frequentes</div>
+        <h2>Dúvidas rápidas</h2>
+      </div>
+
+      <div class="faq-list">
+        <div class="faq-item" data-open="true">
+          <button class="faq-trigger" type="button" aria-expanded="true">
+            <span>O LogiDock é oficial da Logitech?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="faq-content"><div class="faq-inner">
+            <p>Não. O LogiDock é um projeto independente de código aberto sob licença MIT, criado por Kassio Braga para Linux e sem afiliação oficial com a Logitech. Nomes de modelos como G102, G213 e C525 são citados apenas para identificar compatibilidade de hardware.</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-open="false">
+          <button class="faq-trigger" type="button" aria-expanded="false">
+            <span>Quais periféricos funcionam hoje?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="faq-content"><div class="faq-inner">
+            <p>Mouse Logitech G102 / G203 LIGHTSYNC (e outros mouses compatíveis com <code>libratbag</code>), teclado Logitech G213 Prodigy (5 zonas RGB via HID++) e Webcam Logitech C525 (e webcams UVC/V4L2 compatíveis com o driver padrão do Linux).</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-open="false">
+          <button class="faq-trigger" type="button" aria-expanded="false">
+            <span>Precisa rodar como root no dia a dia?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="faq-content"><div class="faq-inner">
+            <p>Não. O mouse conversa via D-Bus com o serviço <code>ratbagd</code>, a webcam usa o V4L2 nativo do kernel e o teclado precisa apenas da regra <code>99-logidock-logitech.rules</code> instalada uma única vez com <code>./install.sh --udev</code>.</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-open="false">
+          <button class="faq-trigger" type="button" aria-expanded="false">
+            <span>Funciona no Linux Mint, Ubuntu e Fedora?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="faq-content"><div class="faq-inner">
+            <p>Sim. A instalação local funciona em distribuições com Python 3.10+, GTK 4.12+, libadwaita 1.4+ e <code>gir1.2-rsvg-2.0</code> (como Linux Mint 22, Ubuntu 24.04+, Fedora e Pop!_OS), além da opção em pacote Flatpak.</p>
+          </div></div>
+        </div>
+
+        <div class="faq-item" data-open="false">
+          <button class="faq-trigger" type="button" aria-expanded="false">
+            <span>Como faço para desinstalar?</span>
+            <svg class="faq-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="faq-content"><div class="faq-inner">
+            <p>Na instalação local, execute <code>./uninstall.sh</code> dentro da pasta do projeto. No Flatpak, execute <code>flatpak uninstall --user io.github.kassiobraga.LogiDock</code>. Suas preferências em <code>~/.config/logidock</code> são preservadas.</p>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTHOR CARD -->
+  <section style="padding: 48px 0;">
+    <div class="container">
+      <div class="author-card">
+        <div class="author-info">
+          <div class="author-avatar" aria-hidden="true">KB</div>
+          <div>
+            <h3>Criado por Kassio Braga</h3>
+            <p>Projeto open-source (licença MIT) da família <strong>Capture</strong>, feito para trazer ferramentas nativas, rápidas e elegantes para o Linux desktop.</p>
+          </div>
+        </div>
+        <div class="author-links">
+          <a class="btn btn-primary btn-sm" href="https://kassiobraga.com.br" target="_blank" rel="noopener">kassiobraga.com.br</a>
+          <a class="btn btn-secondary btn-sm" href="https://github.com/kassiobraga/logidock" target="_blank" rel="noopener">GitHub</a>
+          <a class="btn btn-secondary btn-sm" href="https://kassiobraga.github.io/capture/" target="_blank" rel="noopener">Conhecer o Capture</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
 
 <footer>
-  <div class="faixa">
-    <a class="marca" href="#"><img src="logidock.svg" alt="">LogiDock</a>
-    <span>Software livre (MIT) · <a href="https://github.com/kassiobraga/logidock">código no GitHub</a> · <a href="https://github.com/kassiobraga/logidock/issues">relatar um problema</a> · <a href="https://kassiobraga.github.io/capture/">família Capture</a></span>
+  <div class="container">
+    <div class="footer-inner">
+      <span>LogiDock <span class="tabular">v0.3.0</span> · Software livre (MIT) por <a href="https://kassiobraga.com.br" target="_blank" rel="noopener" style="text-decoration:underline;text-underline-offset:3px">Kassio Braga</a></span>
+      <div class="footer-links">
+        <a href="https://github.com/kassiobraga/logidock" target="_blank" rel="noopener">Código no GitHub</a>
+        <a href="https://github.com/kassiobraga/logidock/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/kassiobraga/logidock/issues" target="_blank" rel="noopener">Relatar problema</a>
+        <a href="https://kassiobraga.github.io/capture/" target="_blank" rel="noopener">Capture</a>
+      </div>
+    </div>
+    <div class="footer-disclaimer">
+      Projeto independente de código aberto, sem afiliação oficial com a Logitech.
+    </div>
   </div>
 </footer>
 
+<div class="sonner-toaster" id="toaster" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* 1. Tema Claro / Escuro com persistencia (logidock-theme) + troca dinamica de screenshots */
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('theme-toggle');
+  const themeIcon = document.getElementById('theme-icon');
+  const themeShots = Array.from(document.querySelectorAll('.theme-shot'));
+
+  function readSavedTheme() {
+    try {
+      const saved = localStorage.getItem('logidock-theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      /* localStorage indisponivel */
+    }
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  let currentTheme = readSavedTheme();
+
+  function applyTheme(theme, persist) {
+    currentTheme = theme;
+    root.setAttribute('data-theme', theme);
+    themeIcon.innerHTML = theme === 'dark'
+      ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+      : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+
+    themeShots.forEach((img) => {
+      const nextSrc = img.getAttribute(theme === 'dark' ? 'data-dark' : 'data-light');
+      if (nextSrc && img.getAttribute('src') !== nextSrc) {
+        img.setAttribute('src', nextSrc);
+      }
+    });
+
+    if (persist) {
+      try {
+        localStorage.setItem('logidock-theme', theme);
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  applyTheme(currentTheme, false);
+  themeBtn.addEventListener('click', () => applyTheme(currentTheme === 'dark' ? 'light' : 'dark', true));
+
+  /* 2. Sonner Toast */
+  const toaster = document.getElementById('toaster');
+  function showToast(message) {
+    const el = document.createElement('div');
+    el.className = 'sonner-toast';
+    el.innerHTML = '<span class="sonner-dot"></span><span></span>';
+    el.querySelector('span:last-child').textContent = message;
+    toaster.appendChild(el);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('mounted')));
+    setTimeout(() => {
+      el.classList.add('leaving');
+      setTimeout(() => el.remove(), 340);
+    }, 2600);
+  }
+
+  document.querySelectorAll('[data-copy]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const codeEl = document.getElementById(btn.getAttribute('data-copy'));
+      if (!codeEl) return;
+      try {
+        await navigator.clipboard.writeText(codeEl.textContent.trim());
+        if (btn.classList.contains('copy-btn')) {
+          btn.classList.add('copied');
+          setTimeout(() => btn.classList.remove('copied'), 1600);
+        }
+        showToast('Comando copiado para a área de transferência');
+      } catch {
+        showToast('Selecione e copie o comando manualmente');
+      }
+    });
+  });
+
+  /* 3. FAQ Accordion */
+  document.querySelectorAll('.faq-trigger').forEach((trigger) => {
+    trigger.addEventListener('click', () => {
+      const item = trigger.closest('.faq-item');
+      const open = item.getAttribute('data-open') === 'true';
+      item.setAttribute('data-open', String(!open));
+      trigger.setAttribute('aria-expanded', String(!open));
+    });
+  });
+
+  /* 4. Barra Tatil Interativa (#experimente) */
+  const kbdReadout = document.getElementById('kbd-readout');
+  const kbdDot = document.getElementById('kbd-live-dot');
+  const keycapBtns = Array.from(document.querySelectorAll('.keycap-btn'));
+
+  function triggerKeycap(btn) {
+    btn.classList.add('pressed');
+    kbdReadout.textContent = btn.getAttribute('data-msg');
+    const c = btn.getAttribute('data-color');
+    if (c) kbdDot.style.backgroundColor = c;
+    setTimeout(() => btn.classList.remove('pressed'), 260);
+  }
+
+  keycapBtns.forEach((btn) => {
+    btn.addEventListener('click', () => triggerKeycap(btn));
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const match = keycapBtns.find((b) => b.getAttribute('data-key') === k);
+    if (match) triggerKeycap(match);
+  });
+
+  /* 5. Animacoes dos mini-palcos Bento */
+  const bentoDpiVal = document.getElementById('bento-dpi-val');
+  const bentoDpiSteps = Array.from(document.querySelectorAll('#bento-dpi-steps span'));
+  const bentoSilChips = Array.from(document.querySelectorAll('#bento-sil-stage .mini-sil-chip'));
+  let bentoTick = 0;
+
+  if (!prefersReduced) {
+    setInterval(() => {
+      bentoTick = (bentoTick + 1) % 4;
+      bentoDpiSteps.forEach((s, i) => s.classList.toggle('on', i === bentoTick));
+      bentoDpiVal.textContent = bentoDpiSteps[bentoTick].textContent + ' DPI';
+      bentoSilChips.forEach((c, i) => c.classList.toggle('active', i === (bentoTick % 3)));
+    }, 1700);
+  }
+
+  /* 6. Terminal Linux Animado (./install.sh --udev) */
+  const termTimers = [];
+  const termTyped = document.getElementById('term-typed');
+  const termCursor = document.getElementById('term-cursor');
+  const tl1 = document.getElementById('tl-1');
+  const tl2 = document.getElementById('tl-2');
+  const tl3 = document.getElementById('tl-3');
+  const termBar = document.getElementById('term-bar-fill');
+  const termPct = document.getElementById('term-pct');
+  const termStage = document.getElementById('term-stage-label');
+  const termDone = document.getElementById('term-done');
+  const btnReplay = document.getElementById('btn-replay-install');
+  const FULL_CMD = './install.sh --udev';
+
+  function runInstallAnim() {
+    termTimers.forEach(clearTimeout);
+    termTimers.length = 0;
+    [tl1, tl2, tl3, termDone].forEach((el) => el.classList.remove('show'));
+    termTyped.textContent = '';
+    termCursor.classList.remove('done');
+    termBar.style.width = '0%';
+    termPct.textContent = '0%';
+    termStage.textContent = 'Digitando comando...';
+
+    if (prefersReduced) {
+      termTyped.textContent = FULL_CMD;
+      termCursor.classList.add('done');
+      [tl1, tl2, tl3, termDone].forEach((el) => el.classList.add('show'));
+      termBar.style.width = '100%';
+      termPct.textContent = '100%';
+      termStage.textContent = 'Concluído';
+      return;
+    }
+
+    for (let i = 1; i <= FULL_CMD.length; i += 1) {
+      termTimers.push(setTimeout(() => {
+        termTyped.textContent = FULL_CMD.slice(0, i);
+      }, i * 34));
+    }
+
+    const afterType = FULL_CMD.length * 34 + 140;
+    const steps = [
+      [afterType, () => {
+        termCursor.classList.add('done');
+        tl1.classList.add('show');
+        termBar.style.width = '32%';
+        termPct.textContent = '32%';
+        termStage.textContent = 'Validando GTK 4 e libadwaita...';
+      }],
+      [afterType + 580, () => {
+        tl2.classList.add('show');
+        termBar.style.width = '68%';
+        termPct.textContent = '68%';
+        termStage.textContent = 'Instalando em ~/.local...';
+      }],
+      [afterType + 1180, () => {
+        tl3.classList.add('show');
+        termBar.style.width = '92%';
+        termPct.textContent = '92%';
+        termStage.textContent = 'Aplicando regra udev...';
+      }],
+      [afterType + 1680, () => {
+        termBar.style.width = '100%';
+        termPct.textContent = '100%';
+        termStage.textContent = 'Concluído';
+        termDone.classList.add('show');
+      }],
+    ];
+    steps.forEach(([ms, fn]) => termTimers.push(setTimeout(fn, ms)));
+  }
+
+  btnReplay.addEventListener('click', runInstallAnim);
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        runInstallAnim();
+        io.disconnect();
+      }
+    }, { threshold: 0.3 });
+    io.observe(document.getElementById('term-card'));
+  } else {
+    runInstallAnim();
+  }
+
+  /* 7. Tooltips Origin-Aware dentro do Simulador Linux */
+  const screenEl = document.getElementById('linux-screen');
+  const tooltip = document.getElementById('tooltip-bubble');
+  const ttTitle = document.getElementById('tt-title');
+  const ttKbd = document.getElementById('tt-kbd');
+  const ttDesc = document.getElementById('tt-desc');
+  let tooltipOpen = false;
+  let hideTimer = null;
+
+  function showTooltipFor(target) {
+    clearTimeout(hideTimer);
+    const title = target.getAttribute('data-tip-title');
+    if (!title) return;
+    ttTitle.textContent = title;
+    ttKbd.textContent = target.getAttribute('data-tip-kbd') || '';
+    ttDesc.textContent = target.getAttribute('data-tip-desc') || '';
+
+    const sRect = screenEl.getBoundingClientRect();
+    const tRect = target.getBoundingClientRect();
+    const bw = 252;
+    const bh = 86;
+
+    let x = (tRect.left - sRect.left) + (tRect.width / 2) - (bw / 2);
+    x = Math.max(12, Math.min(x, sRect.width - bw - 12));
+
+    let y = (tRect.top - sRect.top) - bh - 10;
+    let oy = '100%';
+    if (y < 36) {
+      y = (tRect.bottom - sRect.top) + 10;
+      oy = '0%';
+    }
+    const ox = Math.max(14, Math.min(bw - 14, (tRect.left - sRect.left + tRect.width / 2) - x)) + 'px';
+
+    tooltip.style.setProperty('--tx', Math.round(x) + 'px');
+    tooltip.style.setProperty('--ty', Math.round(y) + 'px');
+    tooltip.style.setProperty('--ox', ox);
+    tooltip.style.setProperty('--oy', oy);
+    tooltip.classList.toggle('instant', tooltipOpen);
+    tooltip.classList.add('open');
+    tooltip.setAttribute('aria-hidden', 'false');
+    tooltipOpen = true;
+  }
+
+  function scheduleHideTooltip() {
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      tooltip.classList.remove('open', 'instant');
+      tooltip.setAttribute('aria-hidden', 'true');
+      tooltipOpen = false;
+    }, 140);
+  }
+
+  screenEl.querySelectorAll('[data-tip-title]').forEach((el) => {
+    el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') showTooltipFor(el); });
+    el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') scheduleHideTooltip(); });
+  });
+  document.addEventListener('click', () => { if (tooltipOpen) scheduleHideTooltip(); });
+
+  /* 8. Geracao das teclas do G213 na silhueta SVG (5 zonas) */
+  const g213KeysLayer = document.getElementById('g213-keys-layer');
+  const g213KeyEls = [];
+  const zBounds = [26, 126, 232, 362, 442, 534];
+  function zoneForX(cx) {
+    for (let i = 0; i < 5; i += 1) {
+      if (cx < zBounds[i + 1]) return i;
+    }
+    return 4;
+  }
+
+  (function buildG213SvgKeys() {
+    const u = 21.8;
+    const gap = 2.2;
+    const rowH = 13.2;
+    const xMain = 30;
+    const yRows = [48, 66.5, 82, 97.5, 113, 128.5];
+    const rects = [];
+
+    function addRow(xStart, y, widthsU) {
+      let cx = xStart;
+      widthsU.forEach((w) => {
+        if (w < 0) {
+          cx += (-w) * u;
+          return;
+        }
+        rects.push([cx, y, w * u - gap, rowH]);
+        cx += w * u;
+      });
+    }
+
+    addRow(xMain, yRows[0], [1, -1, 1, 1, 1, 1, -0.5, 1, 1, 1, 1, -0.5, 1, 1, 1, 1]);
+    addRow(xMain, yRows[1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]);
+    addRow(xMain, yRows[2], [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5]);
+    addRow(xMain, yRows[3], [1.75, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.25]);
+    addRow(xMain, yRows[4], [1.25, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.75]);
+    addRow(xMain, yRows[5], [1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25]);
+
+    const xNav = xMain + 15 * u + 11;
+    [0, 1, 2, 5].forEach((r) => addRow(xNav, yRows[r], [1, 1, 1]));
+    addRow(xNav, yRows[4], [-1, 1]);
+
+    const xNum = xNav + 3 * u + 11;
+    addRow(xNum, yRows[1], [1, 1, 1, 1]);
+    addRow(xNum, yRows[2], [1, 1, 1, 1]);
+    addRow(xNum, yRows[3], [1, 1, 1, 1]);
+    addRow(xNum, yRows[4], [1, 1, 1, 1]);
+    addRow(xNum, yRows[5], [2, 1, 1]);
+
+    const ns = 'http://www.w3.org/2000/svg';
+    rects.forEach(([x, y, w, h]) => {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', x.toFixed(1));
+      r.setAttribute('y', y.toFixed(1));
+      r.setAttribute('width', w.toFixed(1));
+      r.setAttribute('height', h.toFixed(1));
+      r.setAttribute('rx', '2');
+      r.setAttribute('fill', '#1A1A1E');
+      r.setAttribute('stroke', 'rgba(236,236,238,0.30)');
+      r.setAttribute('stroke-width', '0.7');
+      g213KeysLayer.appendChild(r);
+
+      const cx = x + w * 0.5;
+      const cy = y + h * 0.5;
+      const barW = w > 80 ? 13 : (w > 26 ? 7.5 : 5);
+      const line = document.createElementNS(ns, 'line');
+      line.setAttribute('x1', (cx - barW * 0.5).toFixed(1));
+      line.setAttribute('y1', cy.toFixed(1));
+      line.setAttribute('x2', (cx + barW * 0.5).toFixed(1));
+      line.setAttribute('y2', cy.toFixed(1));
+      line.setAttribute('stroke', '#22B8FF');
+      line.setAttribute('stroke-width', '1.35');
+      line.setAttribute('stroke-linecap', 'round');
+      line.setAttribute('opacity', '0.9');
+      g213KeysLayer.appendChild(line);
+
+      g213KeyEls.push({ line, zone: zoneForX(cx) });
+    });
+  })();
+
+  /* 9. Simulador das 4 Cenas Reais do LogiDock */
+  const tabBtns = Array.from(document.querySelectorAll('#scene-tabs .seg-btn'));
+  const indicator = document.getElementById('seg-indicator');
+  const progressFill = document.getElementById('scene-progress');
+  const togglePlayBtn = document.getElementById('toggle-play');
+  const playLabel = document.getElementById('play-label');
+  const playIcon = document.getElementById('play-icon');
+  const osdKey = document.getElementById('osd-key');
+
+  const navMouse = document.getElementById('nav-dev-mouse');
+  const navKbd = document.getElementById('nav-dev-kbd');
+  const navCam = document.getElementById('nav-dev-cam');
+  const headerTitle = document.getElementById('ld-header-title');
+  const headerBadge = document.getElementById('ld-header-badge');
+
+  const viewMouse = document.getElementById('view-mouse');
+  const viewKbd = document.getElementById('view-kbd');
+  const viewCam = document.getElementById('view-cam');
+
+  const sideMouseSub = document.getElementById('side-mouse-sub');
+  const sideKbdSub = document.getElementById('side-kbd-sub');
+  const sideCamSub = document.getElementById('side-cam-sub');
+
+  /* G102 elements */
+  const dpiNum = document.getElementById('demo-dpi-num');
+  const dpiReadout = document.getElementById('demo-dpi-readout');
+  const dpiFill = document.getElementById('demo-dpi-fill');
+  const dpiThumb = document.getElementById('demo-dpi-thumb');
+  const dpiPills = Array.from(document.querySelectorAll('#demo-dpi-pills .ld-pill-btn'));
+  const rgbPills = Array.from(document.querySelectorAll('#demo-rgb-pills .ld-pill-btn'));
+  const rgbDesc = document.getElementById('demo-rgb-desc');
+  const brightFill = document.getElementById('demo-bright-fill');
+  const brightThumb = document.getElementById('demo-bright-thumb');
+
+  const g102Stop0 = document.getElementById('g102-stop0');
+  const g102Stop1 = document.getElementById('g102-stop1');
+  const g102Stop2 = document.getElementById('g102-stop2');
+  const g102RimGlow = document.getElementById('g102-rim-glow');
+  const g102RimCore = document.getElementById('g102-rim-core');
+  const g102LogoGlow = document.getElementById('g102-logo-glow');
+  const g102LogoCore = document.getElementById('g102-logo-core');
+  const g102SilColor = document.getElementById('g102-sil-color');
+
+  /* G213 elements */
+  const g213PresetBtns = Array.from(document.querySelectorAll('#demo-g213-presets .ld-pill-btn'));
+  const g213PresetLabel = document.getElementById('g213-preset-label');
+  const g213Logo = document.getElementById('g213-logo');
+  const g213Bands = [0, 1, 2, 3, 4].map((i) => document.getElementById('g213-band-' + i));
+  const zSwatches = [0, 1, 2, 3, 4].map((i) => document.getElementById('z-sw-' + i));
+
+  /* C525 elements */
+  const camAfSwitch = document.getElementById('cam-af-switch');
+  const camFocusSub = document.getElementById('cam-focus-sub');
+  const camManualFocusWrap = document.getElementById('cam-manual-focus-wrap');
+  const camFocusVal = document.getElementById('cam-focus-val');
+  const camFocusFill = document.getElementById('cam-focus-fill');
+  const camFocusThumb = document.getElementById('cam-focus-thumb');
+  const camZoomBtns = Array.from(document.querySelectorAll('#cam-zoom-pills .ld-pill-btn'));
+  const camPtzWrap = document.getElementById('cam-ptz-wrap');
+  const camPtzSub = document.getElementById('cam-ptz-sub');
+  const camPanVal = document.getElementById('cam-pan-val');
+  const camPanFill = document.getElementById('cam-pan-fill');
+  const camPanThumb = document.getElementById('cam-pan-thumb');
+  const c525LensCore = document.getElementById('c525-lens-core');
+
+  const G213_PRESETS = {
+    blue: { label: 'Logitech Blue', zones: ['#22B8FF', '#0EA5E9', '#38C6FF', '#0284C7', '#7DD3FC'] },
+    rainbow: { label: 'Arco-íris', zones: ['#EF4444', '#F59E0B', '#10B981', '#22B8FF', '#A855F7'] },
+    fire: { label: 'Fogo', zones: ['#DC2626', '#EA580C', '#F97316', '#F59E0B', '#FACC15'] },
+    neon: { label: 'Neon', zones: ['#00F5D4', '#22B8FF', '#6366F1', '#EC4899', '#F43F5E'] },
+  };
+
+  let sceneIdx = 0;
+  let playing = !prefersReduced;
+  let timers = [];
+  let rgbLoopId = null;
+  let g213WaveId = null;
+  let progressAnim = null;
+  const SCENE_MS = 5500;
+
+  function moveIndicator(btn) {
+    indicator.style.width = btn.offsetWidth + 'px';
+    indicator.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
+  }
+
+  function clearSceneTimers() {
+    timers.forEach(clearTimeout);
+    timers = [];
+    if (rgbLoopId) { cancelAnimationFrame(rgbLoopId); rgbLoopId = null; }
+    if (g213WaveId) { cancelAnimationFrame(g213WaveId); g213WaveId = null; }
+    if (progressAnim) progressAnim.cancel();
+  }
+
+  function at(ms, fn) {
+    timers.push(setTimeout(fn, prefersReduced ? 0 : ms));
+  }
+
+  function showOsd(text, dur = 1200) {
+    osdKey.textContent = text;
+    osdKey.classList.add('visible');
+    at(dur, () => osdKey.classList.remove('visible'));
+  }
+
+  function setG102Color(hex, opacity = 1) {
+    [g102Stop0, g102Stop1, g102Stop2].forEach((s) => s.setAttribute('stop-color', hex));
+    g102LogoGlow.setAttribute('fill', hex);
+    g102LogoCore.setAttribute('fill', hex);
+    g102RimCore.setAttribute('opacity', opacity.toFixed(2));
+    g102LogoCore.setAttribute('opacity', opacity.toFixed(2));
+    g102RimGlow.setAttribute('opacity', (0.48 * opacity).toFixed(2));
+    g102LogoGlow.setAttribute('opacity', (0.48 * opacity).toFixed(2));
+    g102SilColor.textContent = hex.toUpperCase();
+  }
+
+  function setDpi(val, typed = false) {
+    const pct = Math.max(6, Math.min(96, ((val - 200) / 7800) * 100));
+    dpiFill.style.width = pct.toFixed(1) + '%';
+    dpiThumb.style.left = pct.toFixed(1) + '%';
+    dpiPills.forEach((b) => b.classList.toggle('active', Number(b.getAttribute('data-dpi')) === val));
+    sideMouseSub.textContent = val + ' DPI · 1000 Hz';
+
+    if (typed && !prefersReduced) {
+      dpiReadout.classList.add('typing');
+      const s = String(val);
+      dpiNum.textContent = '';
+      for (let i = 1; i <= s.length; i += 1) {
+        at(i * 95, () => { dpiNum.textContent = s.slice(0, i); });
+      }
+      at(s.length * 95 + 260, () => dpiReadout.classList.remove('typing'));
+    } else {
+      dpiReadout.classList.remove('typing');
+      dpiNum.textContent = String(val);
+    }
+  }
+
+  function setG102RgbMode(mode) {
+    if (rgbLoopId) { cancelAnimationFrame(rgbLoopId); rgbLoopId = null; }
+    rgbPills.forEach((b) => b.classList.toggle('active', b.getAttribute('data-rgb') === mode));
+
+    if (mode === 'azul') {
+      rgbDesc.textContent = 'Modo fixo · Azul G · Brilho 90%';
+      brightFill.style.width = '90%';
+      brightThumb.style.left = '90%';
+      setG102Color('#22B8FF', 1);
+    } else if (mode === 'ciclo') {
+      rgbDesc.textContent = 'Ciclo de cores · Espectro contínuo · Brilho 100%';
+      brightFill.style.width = '100%';
+      brightThumb.style.left = '100%';
+      if (prefersReduced) {
+        setG102Color('#A855F7', 1);
+        return;
+      }
+      const palette = ['#22B8FF', '#38D9A9', '#A855F7', '#EC4899', '#F59E0B', '#38C6FF'];
+      const start = performance.now();
+      const tick = (now) => {
+        const idx = Math.floor(((now - start) / 420) % palette.length);
+        setG102Color(palette[idx], 1);
+        rgbLoopId = requestAnimationFrame(tick);
+      };
+      rgbLoopId = requestAnimationFrame(tick);
+    } else if (mode === 'respiracao') {
+      rgbDesc.textContent = 'Respiração · Pulso suave · Brilho dinâmico';
+      if (prefersReduced) {
+        brightFill.style.width = '70%';
+        brightThumb.style.left = '70%';
+        setG102Color('#38D9A9', 0.85);
+        return;
+      }
+      const start = performance.now();
+      const tick = (now) => {
+        const phase = (Math.sin((now - start) / 380) + 1) * 0.5;
+        const pct = Math.round(25 + phase * 75);
+        brightFill.style.width = pct + '%';
+        brightThumb.style.left = pct + '%';
+        setG102Color('#38D9A9', 0.28 + phase * 0.72);
+        rgbLoopId = requestAnimationFrame(tick);
+      };
+      rgbLoopId = requestAnimationFrame(tick);
+    }
+  }
+
+  function applyG213Zones(colors, labelText) {
+    colors.forEach((hex, idx) => {
+      g213Bands[idx].setAttribute('fill', hex);
+      zSwatches[idx].style.backgroundColor = hex;
+    });
+    g213Logo.setAttribute('fill', colors[0]);
+    g213KeyEls.forEach((item) => {
+      item.line.setAttribute('stroke', colors[item.zone]);
+    });
+    if (labelText) g213PresetLabel.textContent = 'Preset: ' + labelText;
+  }
+
+  function setG213Preset(key, wave = false) {
+    if (g213WaveId) { cancelAnimationFrame(g213WaveId); g213WaveId = null; }
+    const p = G213_PRESETS[key] || G213_PRESETS.blue;
+    g213PresetBtns.forEach((b) => b.classList.toggle('active', b.getAttribute('data-preset') === key));
+    applyG213Zones(p.zones, p.label);
+    sideKbdSub.textContent = '5 zonas · ' + p.label;
+
+    if (wave && key === 'rainbow' && !prefersReduced) {
+      const start = performance.now();
+      const base = G213_PRESETS.rainbow.zones;
+      const tick = (now) => {
+        const shift = Math.floor((now - start) / 280);
+        const rotated = base.map((_, i) => base[(i + shift) % base.length]);
+        applyG213Zones(rotated, 'Arco-íris (onda)');
+        g213WaveId = requestAnimationFrame(tick);
+      };
+      g213WaveId = requestAnimationFrame(tick);
+    }
+  }
+
+  function setCamFocus(autoOn, focusPct = 68) {
+    camAfSwitch.classList.toggle('on', autoOn);
+    camAfSwitch.setAttribute('aria-checked', String(autoOn));
+    camManualFocusWrap.classList.toggle('locked', autoOn);
+    if (autoOn) {
+      camFocusSub.textContent = 'Ativo · foco manual bloqueado';
+      camFocusVal.textContent = 'Bloqueado';
+    } else {
+      camFocusSub.textContent = 'Desligado · foco manual liberado';
+      camFocusVal.textContent = focusPct + '%';
+      camFocusFill.style.width = focusPct + '%';
+      camFocusThumb.style.left = focusPct + '%';
+    }
+  }
+
+  function setCamZoom(zoom, panPct = 72) {
+    camZoomBtns.forEach((b) => b.classList.toggle('active', Number(b.getAttribute('data-zoom')) === zoom));
+    const locked = zoom <= 1;
+    camPtzWrap.classList.toggle('locked', locked);
+    c525LensCore.style.transform = `scale(${1 + (zoom - 1) * 0.14})`;
+    if (locked) {
+      camPtzSub.textContent = 'Pan/Tilt desbloqueiam em Zoom > 1x';
+      camPanVal.textContent = '0 (1x bloqueado)';
+      camPanFill.style.width = '50%';
+      camPanThumb.style.left = '50%';
+    } else {
+      camPtzSub.textContent = `Zoom ${zoom}x ativo · Pan/Tilt liberados`;
+      camPanVal.textContent = `+${Math.round((panPct - 50) * 1.2)}°`;
+      camPanFill.style.width = panPct + '%';
+      camPanThumb.style.left = panPct + '%';
+    }
+    const afOn = camAfSwitch.classList.contains('on');
+    sideCamSub.textContent = `${afOn ? 'Foco auto' : 'Foco manual'} · Zoom ${zoom}x`;
+  }
+
+  function switchDeviceView(kind) {
+    [navMouse, navKbd, navCam].forEach((b) => b.classList.remove('active'));
+    [viewMouse, viewKbd, viewCam].forEach((v) => v.classList.remove('active'));
+
+    if (kind === 'mouse') {
+      navMouse.classList.add('active');
+      viewMouse.classList.add('active');
+      headerTitle.textContent = 'Logitech G102 LIGHTSYNC';
+      headerBadge.textContent = 'ratbagd · 1000 Hz';
+    } else if (kind === 'kbd') {
+      navKbd.classList.add('active');
+      viewKbd.classList.add('active');
+      headerTitle.textContent = 'Logitech G213 Prodigy';
+      headerBadge.textContent = 'HID++ · 5 Zonas RGB';
+    } else {
+      navCam.classList.add('active');
+      viewCam.classList.add('active');
+      headerTitle.textContent = 'Webcam Logitech C525';
+      headerBadge.textContent = 'V4L2 · 17 controles';
+    }
+  }
+
+  function pauseAutoPlay() {
+    if (!playing) return;
+    playing = false;
+    updatePlayUi();
+    clearSceneTimers();
+    progressFill.style.width = '100%';
+  }
+
+  function runScene(idx) {
+    clearSceneTimers();
+    sceneIdx = idx;
+    tabBtns.forEach((b, i) => b.setAttribute('aria-selected', String(i === idx)));
+    moveIndicator(tabBtns[idx]);
+    osdKey.classList.remove('visible');
+
+    if (idx === 0) {
+      switchDeviceView('mouse');
+      setG102RgbMode('azul');
+      setDpi(1100, false);
+      showOsd('1100 DPI · Estágio 1', 1000);
+      at(1150, () => {
+        setDpi(2300, true);
+        showOsd('2300 DPI · Valor exato', 1400);
+      });
+      at(3400, () => {
+        setDpi(3200, false);
+        showOsd('3200 DPI · 1000 Hz', 1300);
+      });
+    } else if (idx === 1) {
+      switchDeviceView('mouse');
+      setDpi(2300, false);
+      setG102RgbMode('azul');
+      showOsd('LIGHTSYNC · Azul G', 1000);
+      at(1250, () => {
+        setG102RgbMode('ciclo');
+        showOsd('LIGHTSYNC · Ciclo de cores', 1400);
+      });
+      at(3350, () => {
+        setG102RgbMode('respiracao');
+        showOsd('LIGHTSYNC · Respiração', 1400);
+      });
+    } else if (idx === 2) {
+      switchDeviceView('kbd');
+      setG213Preset('blue', false);
+      showOsd('G213 · Logitech Blue', 1000);
+      at(1200, () => {
+        setG213Preset('rainbow', true);
+        showOsd('G213 · Onda Arco-íris', 1400);
+      });
+      at(3100, () => {
+        setG213Preset('fire', false);
+        showOsd('G213 · Fogo', 1000);
+      });
+      at(4250, () => {
+        setG213Preset('neon', false);
+        showOsd('G213 · Neon', 1000);
+      });
+    } else if (idx === 3) {
+      switchDeviceView('cam');
+      setCamFocus(true, 42);
+      setCamZoom(1, 50);
+      showOsd('C525 · Auto Focus ON · 1x', 1100);
+      at(1300, () => {
+        setCamFocus(false, 68);
+        showOsd('V4L2 · Foco manual liberado', 1300);
+      });
+      at(3100, () => {
+        setCamZoom(3, 74);
+        showOsd('Zoom 3x · Pan/Tilt ativos', 1500);
+      });
+    }
+
+    if (playing) {
+      progressAnim = progressFill.animate(
+        [{ width: '0%' }, { width: '100%' }],
+        { duration: SCENE_MS, easing: 'linear', fill: 'forwards' }
+      );
+      at(SCENE_MS, () => runScene((idx + 1) % tabBtns.length));
+    } else {
+      progressFill.style.width = '100%';
+    }
+  }
+
+  /* Cliques interativos dentro da demo */
+  tabBtns.forEach((btn) => btn.addEventListener('click', () => runScene(Number(btn.getAttribute('data-scene')))));
+
+  [navMouse, navKbd, navCam].forEach((btn) => {
+    btn.addEventListener('click', () => runScene(Number(btn.getAttribute('data-goto-scene'))));
+  });
+
+  dpiPills.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pauseAutoPlay();
+      const val = Number(btn.getAttribute('data-dpi'));
+      setDpi(val, false);
+      showOsd(val + ' DPI · 1000 Hz', 1100);
+      showToast('Mouse G102 ajustado para ' + val + ' DPI');
+    });
+  });
+
+  rgbPills.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pauseAutoPlay();
+      const mode = btn.getAttribute('data-rgb');
+      setG102RgbMode(mode);
+      showToast('LIGHTSYNC alterado para ' + btn.textContent.trim());
+    });
+  });
+
+  g213PresetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pauseAutoPlay();
+      const preset = btn.getAttribute('data-preset');
+      setG213Preset(preset, preset === 'rainbow');
+      showToast('G213: preset ' + btn.textContent.trim() + ' aplicado nas 5 zonas');
+    });
+  });
+
+  camAfSwitch.addEventListener('click', () => {
+    pauseAutoPlay();
+    const nextAuto = !camAfSwitch.classList.contains('on');
+    setCamFocus(nextAuto, 68);
+    const activeZoom = Number((camZoomBtns.find((b) => b.classList.contains('active')) || camZoomBtns[0]).getAttribute('data-zoom'));
+    setCamZoom(activeZoom, 74);
+    showToast(nextAuto ? 'C525: Auto Focus ativado' : 'C525: Foco manual V4L2 liberado');
+  });
+
+  camZoomBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      pauseAutoPlay();
+      const z = Number(btn.getAttribute('data-zoom'));
+      setCamZoom(z, z === 2 ? 62 : 74);
+      showToast(z > 1 ? `C525: Zoom ${z}x · Pan/Tilt desbloqueados` : 'C525: Zoom 1x · Pan/Tilt bloqueados');
+    });
+  });
+
+  function updatePlayUi() {
+    togglePlayBtn.setAttribute('aria-pressed', String(!playing));
+    playLabel.textContent = playing ? 'Pausar' : 'Reproduzir';
+    playIcon.innerHTML = playing
+      ? '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>'
+      : '<polygon points="6 4 20 12 6 20 6 4"/>';
+  }
+
+  togglePlayBtn.addEventListener('click', () => {
+    playing = !playing;
+    updatePlayUi();
+    runScene(sceneIdx);
+  });
+
+  window.addEventListener('resize', () => moveIndicator(tabBtns[sceneIdx]));
+  updatePlayUi();
+  requestAnimationFrame(() => runScene(0));
+})();
+</script>
 </body>
 </html>

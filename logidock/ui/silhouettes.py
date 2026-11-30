@@ -12,14 +12,16 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk, Rsvg  # noqa: E402
 
 _HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
-_MINT_ACCENT = "#2DD4A7"
-_DEFAULT_G213_ZONES = [
-    "#2DD4A7",
-    "#26BA9A",
-    "#209F8E",
-    "#268486",
-    "#336D7E",
-]
+_ACCENT_DARK = "#22B8FF"
+_ACCENT_LIGHT = "#0284C7"
+_MINT_ACCENT = _ACCENT_DARK
+_DEFAULT_G213_ZONES = (
+    "#22B8FF",
+    "#0EA5E9",
+    "#3B82F6",
+    "#6366F1",
+    "#22D3EE",
+)
 
 
 @dataclass(frozen=True)
@@ -668,12 +670,12 @@ def svg_mini_icon(kind: str, dark: bool = True, active: bool = False) -> str:
     """Return an ultra-clean 28x28 silhouette icon for sidebar device rows."""
     if dark:
         stroke = "#ECECEE" if active else "#9E9EA6"
-        fill = "rgba(45,212,167,0.14)" if active else "rgba(236,236,238,0.06)"
+        fill = "rgba(34,184,255,0.16)" if active else "rgba(236,236,238,0.06)"
     else:
         stroke = "#1C1C1E" if active else "#686870"
-        fill = "rgba(45,212,167,0.16)" if active else "rgba(28,28,30,0.05)"
+        fill = "rgba(2,132,199,0.14)" if active else "rgba(28,28,30,0.05)"
 
-    accent = _MINT_ACCENT if active else stroke
+    accent = (_ACCENT_DARK if dark else _ACCENT_LIGHT) if active else stroke
 
     if kind == "mouse":
         body = (
@@ -709,3 +711,36 @@ def svg_mini_icon(kind: str, dark: bool = True, active: bool = False) -> str:
         raise ValueError(f"Unknown mini icon kind: {kind!r}")
 
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28">\n  {body}\n</svg>\n'
+
+
+def svg_brand_mark(dark: bool = True) -> str:
+    """Return crisp 512x512 Dock Modular + Dial brand mark SVG for the HeaderBar."""
+    dial = _ACCENT_DARK if dark else _ACCENT_LIGHT
+    if dark:
+        defs = (
+            '<defs><linearGradient id="brand-bg" x1="0" y1="0" x2="0" y2="1">'
+            '<stop offset="0" stop-color="#2A2A2D"/>'
+            '<stop offset="1" stop-color="#161618"/>'
+            "</linearGradient></defs>\n"
+        )
+        bg_fill = "url(#brand-bg)"
+    else:
+        defs = ""
+        bg_fill = "#1C1C1F"
+
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">\n'
+        f"{defs}"
+        f'<rect x="24" y="24" width="464" height="464" rx="100" fill="{bg_fill}"/>\n'
+        f'<g transform="translate(256 256) scale(0.8) translate(-256 -256)">\n'
+        f'  <rect x="96" y="108" width="248" height="196" rx="34"\n'
+        f'        fill="#F7F7F8" fill-opacity="0.10" stroke="#F7F7F8" stroke-width="28" stroke-linejoin="round"/>\n'
+        f'  <circle cx="164" cy="206" r="18" fill="#F7F7F8"/>\n'
+        f'  <circle cx="220" cy="206" r="18" fill="#F7F7F8" fill-opacity="0.55"/>\n'
+        f'  <circle cx="276" cy="206" r="18" fill="#F7F7F8" fill-opacity="0.55"/>\n'
+        f'  <line x1="112" y1="364" x2="256" y2="364" stroke="#F7F7F8" stroke-width="28" stroke-linecap="round"/>\n'
+        f'  <circle cx="348" cy="348" r="64" fill="#1E1E21" stroke="{dial}" stroke-width="28"/>\n'
+        f'  <circle cx="348" cy="348" r="18" fill="{dial}"/>\n'
+        f"</g>\n"
+        f"</svg>\n"
+    )

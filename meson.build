@@ -1,5 +1,5 @@
 project('logidock',
-  version: '0.2.2',
+  version: '0.3.0',
   meson_version: '>= 0.62.0',
 )
 

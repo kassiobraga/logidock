@@ -42,16 +42,16 @@ ZONE_LABELS: List[str] = [
 ]
 
 ZONE_PRESETS: List[Tuple[str, List[RGB]]] = [
+    ("Logitech", [(34, 184, 255), (14, 165, 233), (59, 130, 246), (99, 102, 241), (34, 211, 238)]),
     ("Arco-íris", [(0, 210, 255), (168, 85, 247), (244, 63, 94), (245, 158, 11), (45, 212, 167)]),
     ("Menta", [(45, 212, 167), (38, 186, 154), (32, 159, 142), (59, 130, 246), (99, 102, 241)]),
-    ("Oceano", [(6, 182, 212), (14, 165, 233), (59, 130, 246), (99, 102, 241), (139, 92, 246)]),
     ("Fogo", [(239, 68, 68), (249, 115, 22), (245, 158, 11), (250, 204, 21), (249, 115, 22)]),
     ("Neon", [(236, 72, 153), (168, 85, 247), (99, 102, 241), (34, 211, 238), (45, 212, 167)]),
 ]
 
 QUICK_COLORS: List[Tuple[str, RGB]] = [
+    ("Azul G", (34, 184, 255)),
     ("Menta", (45, 212, 167)),
-    ("Azul G", (59, 130, 246)),
     ("Vermelho", (239, 68, 68)),
     ("Roxo", (168, 85, 247)),
     ("Âmbar", (245, 158, 11)),
@@ -95,8 +95,8 @@ class KeyboardPage(Gtk.Box):
         self.on_notify = on_notify
 
         self._mode: str = "zones"
-        self._zone_colors: List[RGB] = list(ZONE_PRESETS[1][1])  # Menta
-        self._single_rgb: RGB = (45, 212, 167)
+        self._zone_colors: List[RGB] = list(ZONE_PRESETS[0][1])  # Logitech
+        self._single_rgb: RGB = (34, 184, 255)
         self._brightness: int = 100
         self._speed_ms: int = 3500
         self._syncing_pickers: bool = False
