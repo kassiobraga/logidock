@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+build/
+build-dir/
+.flatpak-builder/
+repo/
+*.flatpak
+.vscode/
+.idea/
+*.swp
+*~

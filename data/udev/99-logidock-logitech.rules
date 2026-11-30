@@ -1,0 +1,12 @@
+# LogiDock — Permite que o usuário local envie comandos HID++ (RGB/config)
+# para periféricos Logitech sem precisar rodar o aplicativo como root.
+#
+# Instalação:
+#   sudo cp 99-logidock-logitech.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+
+# Logitech G213 Prodigy Gaming Keyboard (046d:c336)
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c336", TAG+="uaccess"
+
+# Logitech G102 / G203 LIGHTSYNC Gaming Mouse (046d:c092)
+KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c092", TAG+="uaccess"

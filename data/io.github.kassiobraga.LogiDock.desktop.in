@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=LogiDock
+Comment=Central unificada para periféricos Logitech no Linux
+Exec=logidock
+Icon=@APP_ID@
+Terminal=false
+Categories=Utility;Settings;HardwareSettings;GTK;
+Keywords=Logitech;Mouse;Keyboard;Webcam;DPI;RGB;G102;G213;C525;
+StartupNotify=true

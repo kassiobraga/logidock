@@ -1,0 +1,19 @@
+id: io.github.kassiobraga.LogiDock
+runtime: org.gnome.Platform
+runtime-version: '50'
+sdk: org.gnome.Sdk
+command: logidock
+
+finish-args:
+  - --share=ipc
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --device=all
+  - --system-talk-name=org.freedesktop.ratbag1
+
+modules:
+  - name: logidock
+    buildsystem: meson
+    sources:
+      - type: dir
+        path: .
