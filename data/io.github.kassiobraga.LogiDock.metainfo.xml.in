@@ -18,6 +18,11 @@
     <name>Kassio Braga</name>
   </developer>
   <releases>
+    <release version="0.2.1" date="2026-11-30">
+      <description>
+        <p>Silhueta 2D fiel ao Logitech G102, campo digitável de DPI com passos exatos de hardware, e iluminação RGB com animação ao vivo de Ciclo de cores, Respiração e controle real de brilho.</p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-11-30">
       <description>
         <p>Identidade visual unificada da família Capture (Escuro/Claro), silhuetas SVG interativas do G102, G213 (5 zonas RGB ao vivo) e Webcam C525, e nomes limpos de periféricos.</p>

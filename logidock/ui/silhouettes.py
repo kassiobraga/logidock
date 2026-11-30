@@ -125,103 +125,112 @@ class SvgPreview(Gtk.DrawingArea):
         self._handle.render_document(ctx, viewport)
 
 
-def svg_g102(led_hex: str = _MINT_ACCENT, led_on: bool = True, dark: bool = True) -> str:
-    """Return top-down SVG silhouette of a Logitech G102/G203 Prodigy mouse."""
-    p = _palette(dark)
-    accent = _sanitize_hex(led_hex) if led_on else p.muted_led
+def svg_g102(
+    led_hex: str = _MINT_ACCENT,
+    led_on: bool = True,
+    dark: bool = True,
+    brightness: float = 1.0,
+) -> str:
+    """Return flat 2D technical top-down SVG silhouette of a Logitech G102 mouse."""
+    level = max(0.0, min(1.0, float(brightness)))
+    active = bool(led_on) and level > 0.01
 
-    glow_defs = ""
-    rgb_glow_el = ""
-    logo_glow_attr = ""
-    if led_on:
-        glow_defs = """
-    <filter id="g102-glow" x="-35%" y="-35%" width="170%" height="170%">
-      <feGaussianBlur in="SourceGraphic" stdDeviation="4.2" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>"""
-        rgb_glow_el = (
-            f'<path d="M 60 158 C 59 202, 74 228, 110 228 C 146 228, 161 202, 160 158" '
-            f'fill="none" stroke="{accent}" stroke-width="6.5" stroke-linecap="round" '
-            f'opacity="0.30" filter="url(#g102-glow)"/>'
+    body_fill = "#232327" if dark else "#EAEAEF"
+    outline = "rgba(236,236,238,0.55)" if dark else "rgba(28,28,30,0.55)"
+    detail = "rgba(236,236,238,0.34)" if dark else "rgba(28,28,30,0.34)"
+    muted_led = "rgba(236,236,238,0.16)" if dark else "rgba(28,28,30,0.16)"
+
+    if active:
+        accent = _sanitize_hex(led_hex)
+        led_opacity = 0.15 + 0.85 * level
+        glow_opacity = 0.26 * level
+        glow_defs = f"""
+  <defs>
+    <filter id="g102-glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="{1.8 + 1.8 * level:.2f}"/>
+    </filter>
+  </defs>"""
+        led_stroke = accent
+        led_op_attr = f' opacity="{led_opacity:.3f}"'
+        arc_glow = (
+            f'\n  <path d="M 58 162 C 57 204, 74 236, 110 236 C 146 236, 163 204, 162 162"'
+            f' fill="none" stroke="{accent}" stroke-width="5.2" stroke-linecap="round"'
+            f' opacity="{glow_opacity:.3f}" filter="url(#g102-glow)"/>'
         )
-        logo_glow_attr = ' filter="url(#g102-glow)"'
-
-    treads = "\n".join(
-        f'  <line x1="104.5" y1="{y}" x2="115.5" y2="{y}" '
-        f'stroke="{p.stroke}" stroke-width="1.2" stroke-linecap="round"/>'
-        for y in (50, 54, 58, 62, 66, 70)
-    )
+        logo_glow = (
+            f'\n  <path d="M 116.7 195.3 A 9.5 9.5 0 1 0 119.5 202 L 111 202"'
+            f' fill="none" stroke="{accent}" stroke-width="4.4" stroke-linecap="round"'
+            f' stroke-linejoin="round" opacity="{glow_opacity:.3f}" filter="url(#g102-glow)"/>'
+        )
+    else:
+        glow_defs = ""
+        led_stroke = muted_led
+        led_op_attr = ""
+        arc_glow = ""
+        logo_glow = ""
 
     body_path = (
-        "M 110 22 "
-        "C 141 22, 160 44, 162 82 "
-        "C 164 112, 168 134, 167 162 "
-        "C 166 204, 149 238, 110 238 "
-        "C 71 238, 54 204, 53 162 "
-        "C 52 134, 56 112, 58 82 "
-        "C 60 44, 79 22, 110 22 Z"
+        "M 103 28 "
+        "L 117 28 "
+        "L 156 45.1 "
+        "Q 158.5 46.2, 159.2 49 "
+        "C 163.5 78, 172 112, 172 140 "
+        "C 172 192, 150 246, 110 246 "
+        "C 70 246, 48 192, 48 140 "
+        "C 48 112, 56.5 78, 60.8 49 "
+        "Q 61.5 46.2, 64 45.1 "
+        "Z"
     )
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 260">
-  <defs>
-    <linearGradient id="g102-body" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="{p.raised}"/>
-      <stop offset="100%" stop-color="{p.body}"/>
-    </linearGradient>{glow_defs}
-  </defs>
+    capsule_path = (
+        "M 101 28.9 "
+        "L 103 28 "
+        "L 117 28 "
+        "L 119 28.9 "
+        "L 119 103 "
+        "A 9 9 0 0 1 101 103 "
+        "Z"
+    )
 
-  <!-- Subtle grounding shadow -->
-  <ellipse cx="110" cy="136" rx="60" ry="108" fill="{p.shadow}"/>
+    treads = "\n".join(
+        f'  <line x1="106" y1="{y}" x2="114" y2="{y}" '
+        f'stroke="{detail}" stroke-width="1.15" stroke-linecap="round"/>'
+        for y in (52, 57, 62, 67, 72)
+    )
 
-  <!-- Side thumb buttons (G4 / G5) on left flank -->
-  <path d="M 55 104 L 50 106.5 C 48.5 107.2, 48.5 126.8, 50 127.5 L 55 130 Z"
-        fill="{p.raised}" stroke="{p.stroke}" stroke-width="1.2"/>
-  <path d="M 54 134 L 49.2 136.5 C 47.8 137.2, 47.8 154.8, 49.2 155.5 L 54 158 Z"
-        fill="{p.raised}" stroke="{p.stroke}" stroke-width="1.2"/>
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 268">{glow_defs}
+  <!-- Cable and 3-rib strain relief stub -->
+  <line x1="110" y1="2" x2="110" y2="10" stroke="{outline}" stroke-width="2.2" stroke-linecap="round"/>
+  <rect x="108" y="10" width="4" height="19" fill="{body_fill}" stroke="{outline}" stroke-width="1.3"/>
+  <rect x="104" y="10.5" width="12" height="3.6" rx="1.4" fill="{body_fill}" stroke="{outline}" stroke-width="1.3"/>
+  <rect x="104" y="16.2" width="12" height="3.6" rx="1.4" fill="{body_fill}" stroke="{outline}" stroke-width="1.3"/>
+  <rect x="104" y="21.9" width="12" height="3.6" rx="1.4" fill="{body_fill}" stroke="{outline}" stroke-width="1.3"/>
 
-  <!-- Egg-shaped symmetrical main shell -->
-  <path d="{body_path}" fill="url(#g102-body)" stroke="{p.stroke}" stroke-width="1.6"/>
+  <!-- Two slim side thumb buttons flush along left flank -->
+  <path d="M 48.2 96 L 54 96 L 54 122 L 45.2 122 Q 44.2 122, 44.4 120.4 L 46.8 97.6 Q 47 96, 48.2 96 Z"
+        fill="{body_fill}" stroke="{outline}" stroke-width="1.5" stroke-linejoin="round"/>
+  <rect x="44" y="127" width="10" height="25" rx="2.2" fill="{body_fill}" stroke="{outline}" stroke-width="1.5"/>
 
-  <!-- Split click plate contour & center divider -->
-  <path d="M 57.5 100 Q 110 112 162.5 100"
-        fill="none" stroke="{p.recess}" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M 58 101.2 Q 110 113.2 162 101.2"
-        fill="none" stroke="{p.highlight}" stroke-width="0.9" stroke-linecap="round"/>
-  <line x1="110" y1="22.5" x2="110" y2="41"
-        stroke="{p.recess}" stroke-width="2.2"/>
+  <!-- Flat 2D outer body silhouette -->
+  <path d="{body_path}" fill="{body_fill}" stroke="{outline}" stroke-width="2" stroke-linejoin="round"/>
 
-  <!-- Recessed center wheel + DPI island -->
-  <rect x="99" y="40" width="22" height="63" rx="11"
-        fill="{p.recess}" stroke="{p.stroke}" stroke-width="1"/>
+  <!-- Diagonal L/R click seam lines -->
+  <line x1="101" y1="102" x2="49.2" y2="124.1" stroke="{detail}" stroke-width="1.35" stroke-linecap="round"/>
+  <line x1="119" y1="102" x2="170.8" y2="124.1" stroke="{detail}" stroke-width="1.35" stroke-linecap="round"/>
 
-  <!-- Textured scroll wheel -->
-  <rect x="103" y="45" width="14" height="30" rx="5.5"
-        fill="{p.raised}" stroke="{p.stroke}" stroke-width="1.2"/>
+  <!-- Center vertical capsule (scroll wheel + DPI button) -->
+  <path d="{capsule_path}" fill="none" stroke="{detail}" stroke-width="1.3" stroke-linejoin="round"/>
+  <rect x="104" y="46" width="12" height="32" rx="4.5" fill="none" stroke="{outline}" stroke-width="1.35"/>
 {treads}
+  <rect x="105" y="87" width="10" height="18" rx="5" fill="none" stroke="{outline}" stroke-width="1.25"/>
+  <circle cx="110" cy="96" r="1.35" fill="{outline}"/>
 
-  <!-- Pill-shaped DPI cycle button -->
-  <rect x="105.5" y="82.5" width="9" height="14" rx="4.5"
-        fill="{p.raised}" stroke="{p.stroke}" stroke-width="1.1"/>
-
-  <!-- Subtle top highlight rim -->
-  <path d="M 65 72 C 68 42, 84 27, 110 27 C 136 27, 152 42, 155 72"
-        fill="none" stroke="{p.highlight}" stroke-width="1" stroke-linecap="round"/>
-
-  <!-- Minimalist geometric Logitech G emblem in palm -->
-  <g{logo_glow_attr}>
-    <path d="M 118.5 162.5 A 10.5 10.5 0 1 0 120.5 170 L 120.5 168.5 L 111.5 168.5"
-          fill="none" stroke="{accent}" stroke-width="2.4"
-          stroke-linecap="round" stroke-linejoin="round"
-          opacity="{"0.92" if led_on else "0.55"}"/>
-  </g>
-
-  <!-- Iconic U-shaped LIGHTSYNC RGB strip -->
-  {rgb_glow_el}
-  <path d="M 60 158 C 59 202, 74 228, 110 228 C 146 228, 161 202, 160 158"
-        fill="none" stroke="{accent}" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- LIGHTSYNC U-shaped arc and G emblem -->{arc_glow}
+  <path d="M 58 162 C 57 204, 74 236, 110 236 C 146 236, 163 204, 162 162"
+        fill="none" stroke="{led_stroke}" stroke-width="2.6" stroke-linecap="round"{led_op_attr}/>{logo_glow}
+  <path d="M 116.7 195.3 A 9.5 9.5 0 1 0 119.5 202 L 111 202"
+        fill="none" stroke="{led_stroke}" stroke-width="2.4" stroke-linecap="round"
+        stroke-linejoin="round"{led_op_attr}/>
 </svg>
 """
 

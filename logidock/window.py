@@ -22,7 +22,7 @@ class LogiDockWindow(Adw.ApplicationWindow):
         super().__init__(application=app)
         self._dark = dark
         self.set_title(APP_NAME)
-        self.set_default_size(980, 760)
+        self.set_default_size(980, 820)
         self.set_size_request(780, 500)
 
         self._pages: Dict[str, Gtk.Widget] = {}

@@ -214,15 +214,45 @@ def set_led(
     brightness: int,
     duration: int = 3000,
 ) -> None:
+    """Aplica modo/cor/brilho/velocidade no LED do mouse via ratbagd.
+
+    No protocolo HID++ (ex: G102), o modo Cor fixa (mode=1) usa os bytes RGB
+    diretamente sem aplicar o campo Brightness do efeito. Por isso escalamos
+    o RGB pelo brilho no modo 1 para que o controle de brilho funcione de verdade.
+    """
     bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
-    _set_prop(bus, led_path, "org.freedesktop.ratbag1.Led", "Mode", GLib.Variant("u", int(mode)))
-    _set_prop(
-        bus,
-        led_path,
-        "org.freedesktop.ratbag1.Led",
-        "Color",
-        GLib.Variant("(uuu)", (int(color[0]), int(color[1]), int(color[2]))),
-    )
-    _set_prop(bus, led_path, "org.freedesktop.ratbag1.Led", "Brightness", GLib.Variant("u", int(brightness)))
-    _set_prop(bus, led_path, "org.freedesktop.ratbag1.Led", "EffectDuration", GLib.Variant("u", int(duration)))
+    mode = int(mode)
+    brightness = max(0, min(255, int(brightness)))
+    duration = max(500, min(20000, int(duration)))
+
+    _set_prop(bus, led_path, "org.freedesktop.ratbag1.Led", "Mode", GLib.Variant("u", mode))
+
+    if mode == 1:
+        factor = brightness / 255.0
+        scaled = (
+            max(0, min(255, int(round(color[0] * factor)))),
+            max(0, min(255, int(round(color[1] * factor)))),
+            max(0, min(255, int(round(color[2] * factor)))),
+        )
+        _set_prop(
+            bus,
+            led_path,
+            "org.freedesktop.ratbag1.Led",
+            "Color",
+            GLib.Variant("(uuu)", scaled),
+        )
+    elif mode == 2:
+        _set_prop(bus, led_path, "org.freedesktop.ratbag1.Led", "Brightness", GLib.Variant("u", brightness))
+        _set_prop(bus, led_path, "org.freedesktop.ratbag1.Led", "EffectDuration", GLib.Variant("u", duration))
+    elif mode == 3:
+        _set_prop(
+            bus,
+            led_path,
+            "org.freedesktop.ratbag1.Led",
+            "Color",
+            GLib.Variant("(uuu)", (int(color[0]), int(color[1]), int(color[2]))),
+        )
+        _set_prop(bus, led_path, "org.freedesktop.ratbag1.Led", "Brightness", GLib.Variant("u", brightness))
+        _set_prop(bus, led_path, "org.freedesktop.ratbag1.Led", "EffectDuration", GLib.Variant("u", duration))
+
     commit_device(dev_path)

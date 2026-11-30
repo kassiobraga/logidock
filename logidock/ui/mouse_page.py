@@ -1,12 +1,15 @@
-"""Página do Mouse Logitech G102/G203 (identidade visual família Capture)."""
+"""Página do Mouse Logitech G102/G203 — silhueta 2D, DPI digitável e RGB animado ao vivo."""
 from __future__ import annotations
 
+import colorsys
+import math
+import time
 from typing import Callable, List
 import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Gdk, Gtk
+from gi.repository import Gdk, GLib, Gtk
 
 from ..backends.ratbag_mouse import (
     LED_MODE_NAMES,
@@ -18,6 +21,17 @@ from ..backends.ratbag_mouse import (
     set_resolution_dpi,
 )
 from .silhouettes import SvgPreview, svg_g102
+
+QUICK_COLORS = [
+    ("Menta", (45, 212, 167)),
+    ("Vermelho", (239, 68, 68)),
+    ("Azul G", (59, 130, 246)),
+    ("Branco", (245, 245, 247)),
+    ("Roxo", (168, 85, 247)),
+    ("Laranja", (249, 115, 22)),
+]
+
+MODE_ORDER = [1, 2, 3, 0]  # Cor fixa, Ciclo de cores, Respiração, Desligado
 
 
 def _rgb_to_hex(rgb: tuple[int, int, int]) -> str:
@@ -33,6 +47,12 @@ def _make_rgba(r: int, g: int, b: int) -> Gdk.RGBA:
     return rgba
 
 
+def _nearest_dpi(target: int, allowed: List[int]) -> int:
+    if not allowed:
+        return max(50, min(8000, int(round(target / 50.0) * 50)))
+    return min(allowed, key=lambda v: abs(v - target))
+
+
 class MousePage(Gtk.Box):
     def __init__(self, mouse: MouseDevice, dark: bool, on_notify: Callable[[str], None]):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=16)
@@ -45,15 +65,33 @@ class MousePage(Gtk.Box):
             (r for r in self._valid_res if r.is_active),
             self._valid_res[0] if self._valid_res else None,
         )
+        self._allowed_dpis: List[int] = sorted(
+            set(self._selected_res.available_dpis)
+        ) if (self._selected_res and self._selected_res.available_dpis) else list(range(200, 8050, 50))
+        self._syncing_dpi = False
+
         self._led = mouse.leds[0] if mouse.leds else None
         self._led_mode = self._led.mode if self._led else 1
         self._led_rgb = self._led.color if self._led else (45, 212, 167)
-        if self._led_rgb == (0, 0, 0) and self._led_mode != 0:
+        if self._led_rgb == (0, 0, 0):
             self._led_rgb = (45, 212, 167)
+        self._led_brightness = self._led.brightness if self._led else 200
+        if self._led_brightness <= 0 and self._led_mode != 0:
+            self._led_brightness = 200
+        self._led_duration = self._led.duration if self._led else 3500
+        if self._led_duration < 500:
+            self._led_duration = 3500
+
+        self._anim_source_id: int = 0
+        self._anim_t0: float = time.monotonic()
 
         self._build_hero()
         self._build_dpi_card()
         self._build_perf_and_rgb_cards()
+
+        self.connect("map", self._on_map)
+        self.connect("unmap", self._on_unmap)
+        self.connect("destroy", self._on_unmap)
 
     def _build_hero(self) -> None:
         hero = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=20)
@@ -63,9 +101,14 @@ class MousePage(Gtk.Box):
         stage.add_css_class("stage-box")
         stage.set_valign(Gtk.Align.CENTER)
         self._preview = SvgPreview(
-            svg_g102(led_hex=_rgb_to_hex(self._led_rgb), led_on=(self._led_mode != 0), dark=self._dark),
+            svg_g102(
+                led_hex=_rgb_to_hex(self._led_rgb),
+                led_on=(self._led_mode != 0),
+                dark=self._dark,
+                brightness=self._led_brightness / 255.0,
+            ),
             content_width=136,
-            content_height=162,
+            content_height=166,
         )
         stage.append(self._preview)
         hero.append(stage)
@@ -115,12 +158,11 @@ class MousePage(Gtk.Box):
         lbl.set_hexpand(True)
         head.append(lbl)
 
-        hint = Gtk.Label(label="Clique no estágio para ativar")
+        hint = Gtk.Label(label="Clique no estágio ou digite o valor exato")
         hint.add_css_class("subtitulo-discreto")
         head.append(hint)
         card.append(head)
 
-        # Stage selector pills
         pills_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         pills_box.set_homogeneous(True)
         self._dpi_buttons: List[tuple[ResolutionInfo, Gtk.Button]] = []
@@ -135,43 +177,66 @@ class MousePage(Gtk.Box):
             self._dpi_buttons.append((res, btn))
         card.append(pills_box)
 
-        # Fine adjustment row for selected stage
         if self._selected_res:
-            avail = self._selected_res.available_dpis
-            min_dpi = min(avail) if avail else 200
-            max_dpi = max(avail) if avail else 8000
-            step = 50
-            if len(avail) >= 2:
-                diffs = [avail[i + 1] - avail[i] for i in range(len(avail) - 1) if avail[i + 1] > avail[i]]
-                if diffs:
-                    step = min(diffs)
+            min_dpi = self._allowed_dpis[0]
+            max_dpi = self._allowed_dpis[-1]
 
             edit_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
             edit_row.set_margin_top(4)
 
-            self._edit_label = Gtk.Label(label=f"Ajustar estágio {self._selected_res.index + 1}", xalign=0)
+            self._edit_label = Gtk.Label(label=f"Estágio {self._selected_res.index + 1}", xalign=0)
             self._edit_label.add_css_class("subtitulo-discreto")
             edit_row.append(self._edit_label)
 
-            self._dpi_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, min_dpi, max_dpi, step)
-            self._dpi_scale.set_value(self._selected_res.dpi)
+            # Slider discreto sobre os passos exatos de hardware do G102
+            self._dpi_scale = Gtk.Scale.new_with_range(
+                Gtk.Orientation.HORIZONTAL,
+                0,
+                max(1, len(self._allowed_dpis) - 1),
+                1,
+            )
+            self._dpi_scale.set_round_digits(0)
             self._dpi_scale.set_hexpand(True)
             self._dpi_scale.set_valign(Gtk.Align.CENTER)
             self._dpi_scale.connect("value-changed", self._on_dpi_scale_changed)
             edit_row.append(self._dpi_scale)
 
-            self._dpi_val_lbl = Gtk.Label(label=f"{self._selected_res.dpi}")
-            self._dpi_val_lbl.add_css_class("valor-num")
-            edit_row.append(self._dpi_val_lbl)
+            # Campo editavel (digite ex: 2300 + Enter)
+            adj = Gtk.Adjustment(
+                value=self._selected_res.dpi,
+                lower=min_dpi,
+                upper=max_dpi,
+                step_increment=50,
+                page_increment=200,
+            )
+            self._dpi_spin = Gtk.SpinButton(adjustment=adj, climb_rate=50, digits=0)
+            self._dpi_spin.set_numeric(True)
+            self._dpi_spin.set_width_chars(5)
+            self._dpi_spin.set_valign(Gtk.Align.CENTER)
+            self._dpi_spin.set_tooltip_text("Digite o DPI desejado (ex: 2300) e pressione Enter")
+            self._dpi_spin.connect("value-changed", self._on_dpi_spin_changed)
+            self._dpi_spin.connect("activate", lambda _w: self._on_dpi_save(None))
+            edit_row.append(self._dpi_spin)
 
             save_btn = Gtk.Button(label="Salvar DPI")
             save_btn.add_css_class("acao-primaria")
             save_btn.connect("clicked", self._on_dpi_save)
             edit_row.append(save_btn)
 
+            self._set_dpi_controls(self._selected_res.dpi)
             card.append(edit_row)
 
         self.append(card)
+
+    def _set_dpi_controls(self, dpi: int) -> None:
+        self._syncing_dpi = True
+        try:
+            nearest = _nearest_dpi(dpi, self._allowed_dpis)
+            idx = self._allowed_dpis.index(nearest)
+            self._dpi_scale.set_value(idx)
+            self._dpi_spin.set_value(dpi)
+        finally:
+            self._syncing_dpi = False
 
     def _build_perf_and_rgb_cards(self) -> None:
         # Polling Rate Card
@@ -204,10 +269,10 @@ class MousePage(Gtk.Box):
         perf_card.append(rate_box)
         self.append(perf_card)
 
-        # RGB Card
         if not self._led:
             return
 
+        # RGB Card
         rgb_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
         rgb_card.add_css_class("cartao")
 
@@ -223,12 +288,13 @@ class MousePage(Gtk.Box):
         rhead.append(apply_btn)
         rgb_card.append(rhead)
 
-        # Mode pills
-        modes = self._led.available_modes or [1, 2, 3, 0]
+        # Mode pills in intuitive order
+        avail_modes = set(self._led.available_modes or MODE_ORDER)
+        ordered_modes = [m for m in MODE_ORDER if m in avail_modes]
         mode_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
         mode_box.set_homogeneous(True)
         self._mode_buttons: List[tuple[int, Gtk.Button]] = []
-        for mode in modes:
+        for mode in ordered_modes:
             btn = Gtk.Button(label=LED_MODE_NAMES.get(mode, f"Modo {mode}"))
             btn.add_css_class("pill-btn")
             if mode == self._led_mode:
@@ -238,48 +304,146 @@ class MousePage(Gtk.Box):
             self._mode_buttons.append((mode, btn))
         rgb_card.append(mode_box)
 
-        # Color + Brightness row
-        controls = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
-        controls.set_margin_top(2)
+        # Contextual Color Row (shown only in Cor fixa & Respiração)
+        self._color_section = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        self._color_section.set_margin_top(2)
 
         color_lbl = Gtk.Label(label="Cor")
         color_lbl.add_css_class("subtitulo-discreto")
-        controls.append(color_lbl)
+        color_lbl.set_size_request(68, -1)
+        color_lbl.set_xalign(0)
+        self._color_section.append(color_lbl)
 
         self._color_btn = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog())
         self._color_btn.set_rgba(_make_rgba(*self._led_rgb))
         self._color_btn.set_valign(Gtk.Align.CENTER)
         self._color_btn.connect("notify::rgba", self._on_color_changed)
-        controls.append(self._color_btn)
+        self._color_section.append(self._color_btn)
 
-        bright_lbl = Gtk.Label(label="Brilho")
-        bright_lbl.add_css_class("subtitulo-discreto")
-        bright_lbl.set_margin_start(8)
-        controls.append(bright_lbl)
+        swatches = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+        swatches.set_hexpand(True)
+        swatches.set_homogeneous(True)
+        for label, rgb in QUICK_COLORS:
+            b = Gtk.Button(label=label)
+            b.add_css_class("pill-btn")
+            b.connect("clicked", self._on_quick_color_clicked, rgb, label)
+            swatches.append(b)
+        self._color_section.append(swatches)
+        rgb_card.append(self._color_section)
 
-        self._bright_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 255, 5)
-        self._bright_scale.set_value(self._led.brightness)
+        # Brightness Row (shown in Cor fixa, Ciclo de cores & Respiração)
+        self._bright_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        blbl = Gtk.Label(label="Brilho")
+        blbl.add_css_class("subtitulo-discreto")
+        blbl.set_size_request(68, -1)
+        blbl.set_xalign(0)
+        self._bright_row.append(blbl)
+
+        self._bright_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 10, 255, 5)
+        self._bright_scale.set_value(self._led_brightness)
         self._bright_scale.set_hexpand(True)
         self._bright_scale.set_valign(Gtk.Align.CENTER)
         self._bright_scale.connect("value-changed", self._on_bright_changed)
-        controls.append(self._bright_scale)
+        self._bright_row.append(self._bright_scale)
 
-        pct = int(round((self._led.brightness / 255.0) * 100))
-        self._bright_val = Gtk.Label(label=f"{pct}%")
+        pct = int(round((self._led_brightness / 255.0) * 100))
+        self._bright_val = Gtk.Label(label=f"{pct}%", xalign=1)
         self._bright_val.add_css_class("valor-num")
-        controls.append(self._bright_val)
+        self._bright_row.append(self._bright_val)
+        rgb_card.append(self._bright_row)
 
-        rgb_card.append(controls)
+        # Speed Row (shown only in Ciclo de cores & Respiração)
+        self._speed_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        slbl = Gtk.Label(label="Velocidade")
+        slbl.add_css_class("subtitulo-discreto")
+        slbl.set_size_request(68, -1)
+        slbl.set_xalign(0)
+        self._speed_row.append(slbl)
+
+        self._speed_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1000, 10000, 250)
+        self._speed_scale.set_value(max(1000, min(10000, self._led_duration)))
+        self._speed_scale.set_hexpand(True)
+        self._speed_scale.set_valign(Gtk.Align.CENTER)
+        self._speed_scale.connect("value-changed", self._on_speed_changed)
+        self._speed_row.append(self._speed_scale)
+
+        self._speed_val = Gtk.Label(label=f"{self._led_duration / 1000.0:.1f}s", xalign=1)
+        self._speed_val.add_css_class("valor-num")
+        self._speed_row.append(self._speed_val)
+        rgb_card.append(self._speed_row)
+
         self.append(rgb_card)
+        self._sync_rgb_visibility()
 
-    def _refresh_preview(self) -> None:
+    def _sync_rgb_visibility(self) -> None:
+        if not self._led:
+            return
+        self._color_section.set_visible(self._led_mode in (1, 3))
+        self._bright_row.set_visible(self._led_mode in (1, 2, 3))
+        self._speed_row.set_visible(self._led_mode in (2, 3))
+
+    def _start_or_stop_animation(self) -> None:
+        if self._anim_source_id:
+            GLib.source_remove(self._anim_source_id)
+            self._anim_source_id = 0
+
+        if self.get_mapped() and self._led_mode in (2, 3):
+            self._anim_t0 = time.monotonic()
+            self._anim_source_id = GLib.timeout_add(65, self._on_anim_tick)
+        else:
+            self._render_static_preview()
+
+    def _render_static_preview(self) -> None:
+        bright_norm = max(0.0, min(1.0, self._led_brightness / 255.0))
         self._preview.set_svg(
-            svg_g102(led_hex=_rgb_to_hex(self._led_rgb), led_on=(self._led_mode != 0), dark=self._dark)
+            svg_g102(
+                led_hex=_rgb_to_hex(self._led_rgb),
+                led_on=(self._led_mode != 0),
+                dark=self._dark,
+                brightness=bright_norm,
+            )
         )
+
+    def _on_anim_tick(self) -> bool:
+        if not self.get_mapped() or self._led_mode not in (2, 3):
+            self._anim_source_id = 0
+            return False
+
+        elapsed_ms = (time.monotonic() - self._anim_t0) * 1000.0
+        period = max(800.0, float(self._led_duration))
+        phase = (elapsed_ms % period) / period
+        max_bright = max(0.05, min(1.0, self._led_brightness / 255.0))
+
+        if self._led_mode == 2:
+            # Ciclo de cores: rotaciona matiz HSV suavemente
+            r_f, g_f, b_f = colorsys.hsv_to_rgb(phase, 0.92, 1.0)
+            rgb = (int(r_f * 255), int(g_f * 255), int(b_f * 255))
+            self._preview.set_svg(
+                svg_g102(led_hex=_rgb_to_hex(rgb), led_on=True, dark=self._dark, brightness=max_bright)
+            )
+        elif self._led_mode == 3:
+            # Respiração: pulso senoidal suave entre 12% e o brilho escolhido
+            wave = 0.5 - 0.5 * math.cos(phase * 2.0 * math.pi)
+            cur_bright = max_bright * (0.12 + 0.88 * wave)
+            self._preview.set_svg(
+                svg_g102(led_hex=_rgb_to_hex(self._led_rgb), led_on=True, dark=self._dark, brightness=cur_bright)
+            )
+        return True
+
+    def _on_map(self, _w) -> None:
+        self._start_or_stop_animation()
+
+    def _on_unmap(self, _w) -> None:
+        if self._anim_source_id:
+            GLib.source_remove(self._anim_source_id)
+            self._anim_source_id = 0
 
     def set_dark(self, dark: bool) -> None:
         self._dark = dark
-        self._refresh_preview()
+        if self._led_mode not in (2, 3):
+            self._render_static_preview()
+
+    # --- DPI callbacks ---
 
     def _on_stage_clicked(self, _btn: Gtk.Button, res: ResolutionInfo) -> None:
         self._selected_res = res
@@ -288,9 +452,8 @@ class MousePage(Gtk.Box):
                 b.add_css_class("ativo")
             else:
                 b.remove_css_class("ativo")
-        self._dpi_scale.set_value(res.dpi)
-        self._dpi_val_lbl.set_label(str(res.dpi))
-        self._edit_label.set_label(f"Ajustar estágio {res.index + 1}")
+        self._edit_label.set_label(f"Estágio {res.index + 1}")
+        self._set_dpi_controls(res.dpi)
         try:
             set_active_resolution(self.mouse.path, res.path)
             self._dpi_badge.set_label(f"{res.dpi} DPI")
@@ -299,12 +462,36 @@ class MousePage(Gtk.Box):
             self.on_notify(f"Erro ao trocar DPI: {exc}")
 
     def _on_dpi_scale_changed(self, scale: Gtk.Scale) -> None:
-        self._dpi_val_lbl.set_label(str(int(round(scale.get_value()))))
+        if self._syncing_dpi:
+            return
+        idx = int(round(scale.get_value()))
+        idx = max(0, min(len(self._allowed_dpis) - 1, idx))
+        dpi = self._allowed_dpis[idx]
+        self._syncing_dpi = True
+        try:
+            self._dpi_spin.set_value(dpi)
+        finally:
+            self._syncing_dpi = False
 
-    def _on_dpi_save(self, _btn: Gtk.Button) -> None:
+    def _on_dpi_spin_changed(self, spin: Gtk.SpinButton) -> None:
+        if self._syncing_dpi:
+            return
+        raw = int(round(spin.get_value()))
+        nearest = _nearest_dpi(raw, self._allowed_dpis)
+        idx = self._allowed_dpis.index(nearest)
+        self._syncing_dpi = True
+        try:
+            self._dpi_scale.set_value(idx)
+        finally:
+            self._syncing_dpi = False
+
+    def _on_dpi_save(self, _btn) -> None:
         if not self._selected_res:
             return
-        dpi = int(round(self._dpi_scale.get_value()))
+        self._dpi_spin.update()
+        typed = int(round(self._dpi_spin.get_value()))
+        dpi = _nearest_dpi(typed, self._allowed_dpis)
+        self._set_dpi_controls(dpi)
         try:
             set_resolution_dpi(self.mouse.path, self._selected_res.path, dpi)
             self._selected_res.dpi = dpi
@@ -312,9 +499,14 @@ class MousePage(Gtk.Box):
                 if r.path == self._selected_res.path:
                     b.set_label(f"{dpi} DPI")
             self._dpi_badge.set_label(f"{dpi} DPI")
-            self.on_notify(f"Estágio {self._selected_res.index + 1} salvo em {dpi} DPI")
+            if dpi != typed:
+                self.on_notify(f"Ajustado para {dpi} DPI (passo nativo mais próximo de {typed})")
+            else:
+                self.on_notify(f"Estágio {self._selected_res.index + 1} salvo em {dpi} DPI")
         except Exception as exc:
             self.on_notify(f"Erro ao salvar DPI: {exc}")
+
+    # --- Polling Rate ---
 
     def _on_rate_clicked(self, _btn: Gtk.Button, rate: int) -> None:
         try:
@@ -330,6 +522,25 @@ class MousePage(Gtk.Box):
         except Exception as exc:
             self.on_notify(f"Erro ao alterar polling rate: {exc}")
 
+    # --- RGB callbacks ---
+
+    def _commit_led(self, toast_msg: str | None = None) -> None:
+        if not self._led:
+            return
+        try:
+            set_led(
+                self.mouse.path,
+                self._led.path,
+                self._led_mode,
+                self._led_rgb,
+                self._led_brightness,
+                self._led_duration,
+            )
+            if toast_msg:
+                self.on_notify(toast_msg)
+        except Exception as exc:
+            self.on_notify(f"Erro ao aplicar RGB: {exc}")
+
     def _on_mode_clicked(self, _btn: Gtk.Button, mode: int) -> None:
         self._led_mode = mode
         for m, b in self._mode_buttons:
@@ -337,34 +548,66 @@ class MousePage(Gtk.Box):
                 b.add_css_class("ativo")
             else:
                 b.remove_css_class("ativo")
-        self._led_badge.set_label(LED_MODE_NAMES.get(mode, f"Modo {mode}"))
-        self._refresh_preview()
+        mode_name = LED_MODE_NAMES.get(mode, f"Modo {mode}")
+        self._led_badge.set_label(mode_name)
+        self._sync_rgb_visibility()
+        self._start_or_stop_animation()
+        self._commit_led(f"Modo '{mode_name}' aplicado no {self.mouse.name}!")
 
     def _on_color_changed(self, btn: Gtk.ColorDialogButton, _pspec) -> None:
         rgba = btn.get_rgba()
         self._led_rgb = (int(rgba.red * 255), int(rgba.green * 255), int(rgba.blue * 255))
-        if self._led_mode == 0:
-            self._on_mode_clicked(btn, 1)
-        else:
-            self._refresh_preview()
+        if self._led_mode in (0, 2):
+            self._led_mode = 1
+            for m, b in self._mode_buttons:
+                if m == 1:
+                    b.add_css_class("ativo")
+                else:
+                    b.remove_css_class("ativo")
+            self._led_badge.set_label(LED_MODE_NAMES[1])
+            self._sync_rgb_visibility()
+            self._start_or_stop_animation()
+        elif self._led_mode == 1:
+            self._render_static_preview()
+        self._commit_led(f"Cor {_rgb_to_hex(self._led_rgb).upper()} aplicada no {self.mouse.name}!")
+
+    def _on_quick_color_clicked(self, _btn: Gtk.Button, rgb: tuple[int, int, int], label: str) -> None:
+        self._led_rgb = rgb
+        self._color_btn.set_rgba(_make_rgba(*rgb))
+        if self._led_mode not in (1, 3):
+            self._led_mode = 1
+            for m, b in self._mode_buttons:
+                if m == 1:
+                    b.add_css_class("ativo")
+                else:
+                    b.remove_css_class("ativo")
+            self._led_badge.set_label(LED_MODE_NAMES[1])
+            self._sync_rgb_visibility()
+            self._start_or_stop_animation()
+        elif self._led_mode == 1:
+            self._render_static_preview()
+        self._commit_led(f"Cor '{label}' aplicada no {self.mouse.name}!")
 
     def _on_bright_changed(self, scale: Gtk.Scale) -> None:
-        pct = int(round((scale.get_value() / 255.0) * 100))
+        self._led_brightness = int(round(scale.get_value()))
+        pct = int(round((self._led_brightness / 255.0) * 100))
         self._bright_val.set_label(f"{pct}%")
+        if self._led_mode == 1:
+            self._render_static_preview()
+
+    def _on_speed_changed(self, scale: Gtk.Scale) -> None:
+        self._led_duration = int(round(scale.get_value()))
+        self._speed_val.set_label(f"{self._led_duration / 1000.0:.1f}s")
 
     def _on_apply_led(self, _btn: Gtk.Button) -> None:
-        if not self._led:
-            return
-        brightness = int(round(self._bright_scale.get_value()))
-        try:
-            set_led(
-                self.mouse.path,
-                self._led.path,
-                self._led_mode,
-                self._led_rgb,
-                brightness,
-                self._led.duration,
-            )
-            self.on_notify("Iluminação RGB aplicada no Logitech G102!")
-        except Exception as exc:
-            self.on_notify(f"Erro ao aplicar LED: {exc}")
+        mode_name = LED_MODE_NAMES.get(self._led_mode, "RGB")
+        pct = int(round((self._led_brightness / 255.0) * 100))
+        if self._led_mode == 0:
+            msg = f"LED do {self.mouse.name} desligado."
+        elif self._led_mode == 1:
+            msg = f"Cor fixa {_rgb_to_hex(self._led_rgb).upper()} ({pct}% brilho) aplicada!"
+        elif self._led_mode == 2:
+            msg = f"Ciclo de cores ({self._led_duration / 1000.0:.1f}s · {pct}% brilho) aplicado!"
+        else:
+            msg = f"Respiração {_rgb_to_hex(self._led_rgb).upper()} ({self._led_duration / 1000.0:.1f}s · {pct}%) aplicada!"
+        self._commit_led(msg)
