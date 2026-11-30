@@ -48,6 +48,7 @@ class MouseDevice:
     resolutions: List[ResolutionInfo] = field(default_factory=list)
     leds: List[LedInfo] = field(default_factory=list)
     button_count: int = 0
+    raw_name: str = ""
 
 
 def _get_props(bus: Gio.DBusConnection, path: str, iface: str) -> dict:
@@ -154,10 +155,12 @@ def list_ratbag_mice() -> List[MouseDevice]:
                     )
                 )
 
+            raw_name = str(dprops.get("Name", "Mouse Logitech"))
             mice.append(
                 MouseDevice(
                     path=dev_path,
-                    name=str(dprops.get("Name", "Mouse Logitech")),
+                    name=raw_name,
+                    raw_name=raw_name,
                     model=str(dprops.get("Model", "")),
                     profile_path=active_prof_path,
                     report_rate=int(active_pprops.get("ReportRate", 1000)),

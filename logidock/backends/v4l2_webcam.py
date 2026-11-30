@@ -87,6 +87,7 @@ class WebcamDevice:
     driver: str
     bus_info: str
     controls: List[WebcamControl] = field(default_factory=list)
+    raw_name: str = ""
 
 
 def _read_controls(fd: int) -> List[WebcamControl]:
@@ -154,10 +155,12 @@ def list_webcams() -> List[WebcamDevice]:
                 continue
 
             controls = _read_controls(fd)
+            raw_name = cap.card.decode("utf-8", errors="ignore").strip("\x00")
             webcams.append(
                 WebcamDevice(
                     path=path,
-                    name=cap.card.decode("utf-8", errors="ignore").strip("\x00"),
+                    name=raw_name,
+                    raw_name=raw_name,
                     driver=cap.driver.decode("utf-8", errors="ignore").strip("\x00"),
                     bus_info=cap.bus_info.decode("utf-8", errors="ignore").strip("\x00"),
                     controls=controls,

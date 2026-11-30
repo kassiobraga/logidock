@@ -18,6 +18,11 @@
     <name>Kassio Braga</name>
   </developer>
   <releases>
+    <release version="0.2.0" date="2026-11-30">
+      <description>
+        <p>Identidade visual unificada da família Capture (Escuro/Claro), silhuetas SVG interativas do G102, G213 (5 zonas RGB ao vivo) e Webcam C525, e nomes limpos de periféricos.</p>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-11-30">
       <description>
         <p>Versão inicial com suporte ao Mouse Logitech G102/G203, Teclado G213 Prodigy e Webcam C525.</p>

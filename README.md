@@ -4,20 +4,24 @@ Central unificada e nativa para periféricos **Logitech** no Linux (GTK4 + Libad
 
 Inspirado na experiência visual de **Logitech G Hub / Options+ / Logi Tune**, construído com arquitetura modular para controlar mouses, teclados e webcams Logitech em um único aplicativo leve — sem precisar de Wine ou editar arquivos YAML na mão.
 
-## Dispositivos suportados (v0.1.0)
+## Dispositivos suportados (v0.2.0)
 
-| Categoria | Dispositivo testado | Backend | Recursos iniciais |
+| Categoria | Dispositivo | Backend | Recursos |
 | :--- | :--- | :--- | :--- |
-| **Mouse** | Logitech G102 / G203 LIGHTSYNC (`046d:c092`) *(e qualquer mouse suportado pelo `libratbag`)* | D-Bus `org.freedesktop.ratbag1` | Estágios de DPI, DPI ativo, taxa de polling (Hz), modo/cor/brilho do LED RGB |
-| **Teclado** | Logitech G213 Prodigy (`046d:c336`) | HID++ via `/dev/hidraw*` | Cor fixa, 5 zonas RGB individuais, efeito respiração e ciclo de cores |
-| **Webcam** | Logitech HD Webcam C525 (`046d:0826`) *(e webcams UVC/V4L2)* | Linux V4L2 (`ioctl` nativo) | Brilho, contraste, saturação, nitidez, ganho, exposição, foco, balanço de branco, frequência 50/60 Hz |
+| **Mouse** | **Logitech G102** (`046d:c092`) *(e mouses `libratbag`)* | D-Bus `org.freedesktop.ratbag1` | Silhueta SVG com arco LIGHTSYNC ao vivo, estágios de DPI, taxa de polling (Hz), modo/cor/brilho RGB |
+| **Teclado** | **Logitech G213** (`046d:c336`) | HID++ via `/dev/hidraw*` | Silhueta SVG com 5 zonas RGB ao vivo, cor fixa, presets rápidos, respiração e ciclo de cores |
+| **Webcam** | **Webcam C525** (`046d:0826`) *(e webcams UVC/V4L2)* | Linux V4L2 (`ioctl` nativo) | Silhueta SVG, controles em tempo real (brilho, contraste, saturação, nitidez, 50/60 Hz, foco, exposição) |
+
+## Identidade Visual
+
+Segue o mesmo padrão visual do **Capture** (`io.github.kassiobraga.Capture`): paleta grafite neutra (`#1C1C1E` / `#242426` / `#141416`) com acento menta (`#2DD4A7`), modo Escuro e Claro com alternância ao vivo, silhuetas vetoriais de hardware e ícone no mesmo estilo.
 
 ## Roadmap
 
-- [x] v0.1.0 — Estrutura modular GTK4/Libadwaita + detecção automática + controle real de G102, G213 e Webcam C525
-- [ ] v0.2.0 — Remapeamento visual de botões do mouse (layout clicável) + perfis automáticos por janela ativa (Cinnamon X11 / GNOME / KDE)
-- [ ] v0.3.0 — Preview de vídeo ao vivo da webcam (GStreamer/GTK4) + salvar e restaurar presets no boot
-- [ ] v0.4.0 — Bandeja do sistema (tray) + suporte modular para linha MX (HID++ 2.0 Bolt/Bluetooth) e empacotamento Flatpak via GitHub Actions
+- [x] v0.1.0 — Estrutura modular GTK4/Libadwaita + detecção automática + backends reais (G102, G213, C525)
+- [x] v0.2.0 — Identidade visual família Capture (Escuro/Claro), silhuetas SVG interativas de hardware e nomes limpos
+- [ ] v0.3.0 — Remapeamento visual de botões no G102 + perfis automáticos por janela ativa (Cinnamon X11)
+- [ ] v0.4.0 — Preview de vídeo ao vivo da Webcam C525 + salvar presets no boot + build Flatpak via GitHub Actions
 
 ## Executando em desenvolvimento (sem compilar)
 

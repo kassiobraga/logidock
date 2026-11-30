@@ -2,4 +2,4 @@
 
 APP_ID = "io.github.kassiobraga.LogiDock"
 APP_NAME = "LogiDock"
-VERSION = "0.1.0"
+VERSION = "0.2.0"

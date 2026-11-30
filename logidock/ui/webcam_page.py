@@ -1,4 +1,4 @@
-"""Página de controles V4L2 da Webcam Logitech (ex: HD Webcam C525)."""
+"""Página da Webcam C525 (silhueta SVG + controles V4L2 agrupados, identidade Capture)."""
 from __future__ import annotations
 
 from typing import Callable, List, Tuple
@@ -6,7 +6,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk
+from gi.repository import Gtk
 
 from ..backends.v4l2_webcam import (
     V4L2_CTRL_TYPE_BOOLEAN,
@@ -17,6 +17,7 @@ from ..backends.v4l2_webcam import (
     reset_webcam_defaults,
     set_webcam_control,
 )
+from .silhouettes import SvgPreview, svg_c525
 
 CTRL_LABELS_PT = {
     "Brightness": "Brilho",
@@ -42,106 +43,170 @@ CTRL_LABELS_PT = {
     "Tilt, Absolute": "Tilt (Vertical)",
 }
 
+IMAGE_CTRL_NAMES = {
+    "Brightness",
+    "Contrast",
+    "Saturation",
+    "Sharpness",
+    "Gain",
+    "Backlight Compensation",
+    "Power Line Frequency",
+}
 
-class WebcamPage(Adw.PreferencesPage):
-    def __init__(self, cam: WebcamDevice, on_notify: Callable[[str], None]):
-        super().__init__()
+
+class WebcamPage(Gtk.Box):
+    def __init__(self, cam: WebcamDevice, dark: bool, on_notify: Callable[[str], None]):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=16)
         self.cam = cam
+        self._dark = dark
         self.on_notify = on_notify
-        self._widgets: List[Tuple[WebcamControl, Gtk.Widget]] = []
+        self._widgets: List[Tuple[WebcamControl, Gtk.Widget, Gtk.Label | None]] = []
         self._suppress = False
 
-        # Hero
-        hero_group = Adw.PreferencesGroup()
-        hero = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
-        hero.add_css_class("device-hero")
+        self._build_hero()
+        self._build_control_cards()
 
-        icon = Gtk.Image.new_from_icon_name("camera-web-symbolic")
-        icon.set_pixel_size(44)
-        hero.append(icon)
+    def _build_hero(self) -> None:
+        hero = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=20)
+        hero.add_css_class("cartao-hero")
 
-        text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
-        text_box.set_hexpand(True)
-        title = Gtk.Label(label=cam.name, xalign=0)
-        title.add_css_class("device-title")
-        subtitle = Gtk.Label(
-            label=f"Dispositivo: {cam.path}  •  Driver: {cam.driver}  •  {len(cam.controls)} controles V4L2",
-            xalign=0,
+        stage = Gtk.Box()
+        stage.add_css_class("stage-box")
+        stage.set_valign(Gtk.Align.CENTER)
+        self._preview = SvgPreview(
+            svg_c525(active=True, dark=self._dark),
+            content_width=180,
+            content_height=124,
         )
-        subtitle.add_css_class("device-subtitle")
-        text_box.append(title)
-        text_box.append(subtitle)
-        hero.append(text_box)
+        stage.append(self._preview)
+        hero.append(stage)
+
+        info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        info.set_valign(Gtk.Align.CENTER)
+        info.set_hexpand(True)
+
+        title = Gtk.Label(label=self.cam.name, xalign=0)
+        title.add_css_class("titulo-dispositivo")
+        info.append(title)
+
+        sub = Gtk.Label(label=f"{self.cam.path} · driver {self.cam.driver}", xalign=0)
+        sub.add_css_class("subtitulo-discreto")
+        info.append(sub)
+
+        chips = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        chips.set_margin_top(4)
+
+        c1 = Gtk.Label(label=f"{len(self.cam.controls)} controles V4L2")
+        c1.add_css_class("pill-accent")
+        chips.append(c1)
+
+        c2 = Gtk.Label(label="Tempo real")
+        c2.add_css_class("pill-chip")
+        chips.append(c2)
+
+        info.append(chips)
+        hero.append(info)
 
         reset_btn = Gtk.Button(label="Restaurar padrões")
+        reset_btn.add_css_class("pill-btn")
         reset_btn.set_valign(Gtk.Align.CENTER)
         reset_btn.connect("clicked", self._on_reset)
         hero.append(reset_btn)
 
-        hero_group.add(hero)
-        self.add(hero_group)
+        self.append(hero)
 
-        # Controls group
-        ctrl_group = Adw.PreferencesGroup(
-            title="Controles de Imagem (Tempo Real)",
-            description="As alterações são aplicadas ao vivo mesmo com a câmera aberta no Meet, Teams ou OBS.",
-        )
+    def _build_control_cards(self) -> None:
+        image_ctrls = [c for c in self.cam.controls if c.name in IMAGE_CTRL_NAMES]
+        other_ctrls = [c for c in self.cam.controls if c.name not in IMAGE_CTRL_NAMES]
 
-        for ctrl in cam.controls:
-            label = CTRL_LABELS_PT.get(ctrl.name, ctrl.name)
-            if ctrl.ctrl_type == V4L2_CTRL_TYPE_BOOLEAN:
-                row = Adw.SwitchRow(title=label, subtitle=ctrl.name if label != ctrl.name else "")
-                row.set_active(bool(ctrl.value))
-                row.connect("notify::active", self._on_bool_changed, ctrl)
-                self._widgets.append((ctrl, row))
-                ctrl_group.add(row)
+        if image_ctrls:
+            self.append(self._make_group_card("Imagem e Iluminação", image_ctrls))
+        if other_ctrls:
+            self.append(self._make_group_card("Cor, Exposição e Foco", other_ctrls))
 
-            elif ctrl.ctrl_type == V4L2_CTRL_TYPE_MENU and ctrl.menu_items:
-                keys = sorted(ctrl.menu_items.keys())
-                labels = [ctrl.menu_items[k] for k in keys]
-                row = Adw.ComboRow(title=label, subtitle=ctrl.name if label != ctrl.name else "")
-                row.set_model(Gtk.StringList.new(labels))
-                if ctrl.value in keys:
-                    row.set_selected(keys.index(ctrl.value))
-                row.connect("notify::selected", self._on_menu_changed, ctrl, keys)
-                self._widgets.append((ctrl, row))
-                ctrl_group.add(row)
+    def _make_group_card(self, heading: str, ctrls: List[WebcamControl]) -> Gtk.Box:
+        card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        card.add_css_class("cartao")
 
-            elif ctrl.ctrl_type == V4L2_CTRL_TYPE_INTEGER:
-                row = Adw.ActionRow(title=label, subtitle=f"Padrão: {ctrl.default_value}")
-                val_lbl = Gtk.Label(label=str(ctrl.value))
-                val_lbl.add_css_class("dpi-value")
-                val_lbl.set_valign(Gtk.Align.CENTER)
+        title = Gtk.Label(label=heading, xalign=0)
+        title.add_css_class("titulo-secao")
+        card.append(title)
 
-                scale = Gtk.Scale.new_with_range(
-                    Gtk.Orientation.HORIZONTAL, ctrl.minimum, ctrl.maximum, ctrl.step
-                )
-                scale.set_value(ctrl.value)
-                scale.set_size_request(190, -1)
-                scale.set_valign(Gtk.Align.CENTER)
-                scale.connect("value-changed", self._on_int_changed, ctrl, val_lbl)
+        for idx, ctrl in enumerate(ctrls):
+            if idx > 0:
+                sep = Gtk.Separator(orientation=Gtk.Orientation.HORIZONTAL)
+                sep.set_opacity(0.35)
+                card.append(sep)
+            card.append(self._make_ctrl_row(ctrl))
 
-                row.add_suffix(scale)
-                row.add_suffix(val_lbl)
-                self._widgets.append((ctrl, scale))
-                ctrl_group.add(row)
+        return card
 
-        self.add(ctrl_group)
+    def _make_ctrl_row(self, ctrl: WebcamControl) -> Gtk.Box:
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        row.set_margin_top(2)
+        row.set_margin_bottom(2)
 
-    def _on_bool_changed(self, row: Adw.SwitchRow, _pspec, ctrl: WebcamControl) -> None:
+        label_pt = CTRL_LABELS_PT.get(ctrl.name, ctrl.name)
+        lbl = Gtk.Label(label=label_pt, xalign=0)
+        lbl.set_hexpand(True)
+        row.append(lbl)
+
+        if ctrl.ctrl_type == V4L2_CTRL_TYPE_BOOLEAN:
+            sw = Gtk.Switch()
+            sw.set_active(bool(ctrl.value))
+            sw.set_valign(Gtk.Align.CENTER)
+            sw.connect("notify::active", self._on_bool_changed, ctrl)
+            self._widgets.append((ctrl, sw, None))
+            row.append(sw)
+
+        elif ctrl.ctrl_type == V4L2_CTRL_TYPE_MENU and ctrl.menu_items:
+            keys = sorted(ctrl.menu_items.keys())
+            labels = [ctrl.menu_items[k] for k in keys]
+            dd = Gtk.DropDown.new_from_strings(labels)
+            if ctrl.value in keys:
+                dd.set_selected(keys.index(ctrl.value))
+            dd.set_valign(Gtk.Align.CENTER)
+            dd.connect("notify::selected", self._on_menu_changed, ctrl, keys)
+            self._widgets.append((ctrl, dd, None))
+            row.append(dd)
+
+        elif ctrl.ctrl_type == V4L2_CTRL_TYPE_INTEGER:
+            scale = Gtk.Scale.new_with_range(
+                Gtk.Orientation.HORIZONTAL, ctrl.minimum, ctrl.maximum, ctrl.step
+            )
+            scale.set_value(ctrl.value)
+            scale.set_size_request(210, -1)
+            scale.set_valign(Gtk.Align.CENTER)
+
+            val_lbl = Gtk.Label(label=str(ctrl.value), xalign=1)
+            val_lbl.add_css_class("valor-num")
+            val_lbl.set_valign(Gtk.Align.CENTER)
+
+            scale.connect("value-changed", self._on_int_changed, ctrl, val_lbl)
+            self._widgets.append((ctrl, scale, val_lbl))
+            row.append(scale)
+            row.append(val_lbl)
+
+        return row
+
+    def set_dark(self, dark: bool) -> None:
+        self._dark = dark
+        self._preview.set_svg(svg_c525(active=True, dark=self._dark))
+
+    def _on_bool_changed(self, sw: Gtk.Switch, _pspec, ctrl: WebcamControl) -> None:
         if self._suppress:
             return
-        val = 1 if row.get_active() else 0
+        val = 1 if sw.get_active() else 0
         try:
             set_webcam_control(self.cam.path, ctrl.ctrl_id, val)
             ctrl.value = val
         except OSError as exc:
             self.on_notify(f"Não foi possível alterar {ctrl.name}: {exc.strerror}")
 
-    def _on_menu_changed(self, row: Adw.ComboRow, _pspec, ctrl: WebcamControl, keys: List[int]) -> None:
+    def _on_menu_changed(self, dd: Gtk.DropDown, _pspec, ctrl: WebcamControl, keys: List[int]) -> None:
         if self._suppress:
             return
-        idx = row.get_selected()
+        idx = dd.get_selected()
         if 0 <= idx < len(keys):
             val = keys[idx]
             try:
@@ -159,22 +224,23 @@ class WebcamPage(Adw.PreferencesPage):
             set_webcam_control(self.cam.path, ctrl.ctrl_id, val)
             ctrl.value = val
         except OSError:
-            # Controles manuais (ex: exposicao/foco) podem exigir desativar o modo automatico antes
             pass
 
     def _on_reset(self, _btn: Gtk.Button) -> None:
         reset_webcam_defaults(self.cam)
         self._suppress = True
         try:
-            for ctrl, widget in self._widgets:
-                if isinstance(widget, Adw.SwitchRow):
+            for ctrl, widget, val_lbl in self._widgets:
+                if isinstance(widget, Gtk.Switch):
                     widget.set_active(bool(ctrl.default_value))
-                elif isinstance(widget, Adw.ComboRow):
+                elif isinstance(widget, Gtk.DropDown):
                     keys = sorted(ctrl.menu_items.keys())
                     if ctrl.default_value in keys:
                         widget.set_selected(keys.index(ctrl.default_value))
                 elif isinstance(widget, Gtk.Scale):
                     widget.set_value(ctrl.default_value)
+                    if val_lbl:
+                        val_lbl.set_label(str(ctrl.default_value))
         finally:
             self._suppress = False
-        self.on_notify("Controles da webcam restaurados para o padrão.")
+        self.on_notify("Controles da Webcam C525 restaurados para o padrão.")

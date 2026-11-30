@@ -15,6 +15,7 @@ class G213Keyboard:
     name: str
     hidraw_paths: List[str]
     writable: bool
+    raw_name: str = ""
 
     @property
     def control_path(self) -> Optional[str]:
@@ -46,7 +47,7 @@ def find_g213_keyboard() -> Optional[G213Keyboard]:
         return None
 
     writable = any(os.access(p, os.W_OK) for p in matched_paths)
-    return G213Keyboard(name=name, hidraw_paths=matched_paths, writable=writable)
+    return G213Keyboard(name=name, hidraw_paths=matched_paths, writable=writable, raw_name=name)
 
 
 def _send_packet(kb: G213Keyboard, packet: bytes) -> None:
