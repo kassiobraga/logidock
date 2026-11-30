@@ -676,35 +676,39 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 12px;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 16px 14px 10px;
     position: relative;
     overflow: hidden;
   }
   .ld-sil-card.wide {
-    min-height: 175px;
-    padding: 10px 16px;
+    min-height: 200px;
+    padding: 14px 16px 10px;
+    gap: 8px;
   }
   .ld-sil-caption {
-    position: absolute;
-    bottom: 9px;
-    left: 11px;
-    right: 11px;
+    width: 100%;
+    flex: 0 0 auto;
     display: flex;
     align-items: center;
     justify-content: space-between;
     font-family: var(--font-mono);
     font-size: 10px;
+    line-height: 1.3;
     color: rgba(244, 245, 248, 0.56);
   }
   .ld-sil-svg {
     width: 100%;
-    max-height: 295px;
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: 280px;
     display: block;
+    margin: auto 0;
     transition: filter 260ms ease;
   }
   .ld-sil-card.wide .ld-sil-svg {
-    max-height: 158px;
+    max-height: 152px;
   }
 
   /* Control Cards inside demo */
@@ -877,7 +881,6 @@
     height: 12px;
     border-radius: 4px;
     border: 1px solid rgba(255, 255, 255, 0.28);
-    transition: background-color 280ms ease;
   }
 
   /* Webcam C525 Pan/Tilt dim state */
@@ -1889,8 +1892,8 @@
               <aside class="ld-sidebar" aria-label="Dispositivos detectados">
                 <div class="ld-side-head">
                   <div class="ld-side-title">
-                    <span class="ld-side-dot"></span>
-                    <span>LogiDock</span>
+                    <img src="logidock.svg" width="18" height="18" alt="" style="border-radius:4px">
+                    <span>Logi<span style="color:#22B8FF">Dock</span></span>
                   </div>
                   <button class="ld-ico-btn" type="button"
                     data-tip-title="Atualizar dispositivos"
@@ -1900,36 +1903,36 @@
                   </button>
                 </div>
 
-                <div class="ld-side-label">Dispositivos</div>
+                <div class="ld-side-label">Periféricos</div>
                 <div class="ld-dev-list">
                   <button class="ld-dev-btn active" id="nav-dev-mouse" type="button" data-goto-scene="0"
-                    data-tip-title="Logitech G102 LIGHTSYNC"
+                    data-tip-title="Logitech G102"
                     data-tip-kbd="ratbagd"
                     data-tip-desc="Controla estágios de DPI exatos de hardware, polling até 1000 Hz e LED LIGHTSYNC.">
                     <span class="ld-dev-ico">
                       <svg width="16" height="16" viewBox="0 0 28 28" fill="none"><path d="M 14 4 C 18.6 4, 21 7.4, 21 13.5 C 21 19.8, 18.6 24, 14 24 C 9.4 24, 7 19.8, 7 13.5 C 7 7.4, 9.4 4, 14 4 Z" stroke="currentColor" stroke-width="1.8"/><line x1="14" y1="8" x2="14" y2="11.5" stroke="#22B8FF" stroke-width="2" stroke-linecap="round"/></svg>
                     </span>
                     <div>
-                      <div class="ld-dev-name">G102 Mouse</div>
+                      <div class="ld-dev-name">Logitech G102</div>
                       <div class="ld-dev-sub" id="side-mouse-sub">2300 DPI · 1000 Hz</div>
                     </div>
                   </button>
 
                   <button class="ld-dev-btn" id="nav-dev-kbd" type="button" data-goto-scene="2"
-                    data-tip-title="Logitech G213 Prodigy"
+                    data-tip-title="Logitech G213"
                     data-tip-kbd="HID++ /dev/hidraw"
                     data-tip-desc="Envia pacotes HID++ direto para as 5 zonas RGB, sem precisar rodar como root.">
                     <span class="ld-dev-ico">
                       <svg width="16" height="16" viewBox="0 0 28 28" fill="none"><rect x="3" y="7" width="22" height="14" rx="2.6" stroke="currentColor" stroke-width="1.8"/><line x1="6.5" y1="11.5" x2="21.5" y2="11.5" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.2 1.8"/><line x1="8.5" y1="17" x2="19.5" y2="17" stroke="#22B8FF" stroke-width="1.8" stroke-linecap="round"/></svg>
                     </span>
                     <div>
-                      <div class="ld-dev-name">G213 Teclado</div>
+                      <div class="ld-dev-name">Logitech G213</div>
                       <div class="ld-dev-sub" id="side-kbd-sub">5 zonas RGB · 100%</div>
                     </div>
                   </button>
 
                   <button class="ld-dev-btn" id="nav-dev-cam" type="button" data-goto-scene="3"
-                    data-tip-title="Webcam Logitech C525"
+                    data-tip-title="Webcam C525"
                     data-tip-kbd="ioctl V4L2"
                     data-tip-desc="Ajusta 17 controles nativos do kernel (foco, exposição, brilho, zoom e Pan/Tilt).">
                     <span class="ld-dev-ico">
@@ -1952,7 +1955,7 @@
               <div class="ld-main">
                 <div class="ld-header">
                   <div class="ld-header-left">
-                    <span class="ld-header-title" id="ld-header-title">Logitech G102 LIGHTSYNC</span>
+                    <span class="ld-header-title" id="ld-header-title">Logitech G102</span>
                     <span class="ld-header-badge" id="ld-header-badge">ratbagd · 1000 Hz</span>
                   </div>
                   <div class="ld-header-right">
@@ -2103,37 +2106,84 @@
                     <div class="ld-sil-card wide">
                       <svg class="ld-sil-svg" viewBox="0 0 560 206" aria-label="Silhueta técnica 2D do teclado Logitech G213 em 5 zonas">
                         <defs>
+                          <clipPath id="demo-g213-blocks-clip">
+                            <rect x="28" y="46" width="24" height="17" rx="3"/>
+                            <rect x="71" y="46" width="90" height="17" rx="3"/>
+                            <rect x="169" y="46" width="90" height="17" rx="3"/>
+                            <rect x="267" y="46" width="90" height="17" rx="3"/>
+                            <rect x="28" y="64.5" width="329" height="79.5" rx="4"/>
+                            <rect x="366" y="46" width="67.5" height="17" rx="3"/>
+                            <rect x="366" y="64.5" width="67.5" height="33" rx="3"/>
+                            <rect x="388" y="111" width="23.5" height="18" rx="3"/>
+                            <rect x="366" y="126.5" width="67.5" height="17.5" rx="3"/>
+                            <rect x="442.4" y="64.5" width="89.5" height="79.5" rx="4"/>
+                          </clipPath>
                           <filter id="demo-g213-glow" x="-15%" y="-25%" width="130%" height="150%">
                             <feGaussianBlur stdDeviation="5.5"/>
                           </filter>
+                          <filter id="demo-g213-g-glow" x="-60%" y="-60%" width="220%" height="220%">
+                            <feGaussianBlur stdDeviation="2.4"/>
+                          </filter>
                         </defs>
-                        <!-- Cable -->
-                        <line x1="406.5" y1="1" x2="406.5" y2="7" stroke="rgba(236,236,238,0.52)" stroke-width="2.2" stroke-linecap="round"/>
-                        <rect x="404.5" y="7" width="4" height="12" fill="#232327" stroke="rgba(236,236,238,0.52)" stroke-width="1.2"/>
-                        <!-- Chassis + palm rest -->
+                        <!-- Cable and 3-rib strain relief above Scroll Lock -->
+                        <line x1="399.5" y1="1" x2="399.5" y2="7" stroke="rgba(236,236,238,0.55)" stroke-width="2.2" stroke-linecap="round"/>
+                        <rect x="397.5" y="7" width="4" height="12" fill="#232327" stroke="rgba(236,236,238,0.55)" stroke-width="1.2"/>
+                        <rect x="394" y="7.8" width="11" height="2.8" rx="1.1" fill="#232327" stroke="rgba(236,236,238,0.55)" stroke-width="1.15"/>
+                        <rect x="394" y="11.8" width="11" height="2.8" rx="1.1" fill="#232327" stroke="rgba(236,236,238,0.55)" stroke-width="1.15"/>
+                        <rect x="394" y="15.8" width="11" height="2.8" rx="1.1" fill="#232327" stroke="rgba(236,236,238,0.55)" stroke-width="1.15"/>
+                        <!-- Chassis + integrated palm rest -->
                         <path d="M 22 19 L 538 19 Q 545 19, 545 26 L 545 149 L 15 149 L 15 26 Q 15 19, 22 19 Z" fill="#232327" stroke="rgba(236,236,238,0.55)" stroke-width="1.75" stroke-linejoin="round"/>
                         <path d="M 15 149 L 545 149 L 545 186 Q 545 195, 536 195 L 24 195 Q 15 195, 15 186 Z" fill="#1F1F23" stroke="rgba(236,236,238,0.55)" stroke-width="1.75" stroke-linejoin="round"/>
-                        <!-- Geometric G logo -->
+                        <line x1="16" y1="149" x2="544" y2="149" stroke="rgba(236,236,238,0.30)" stroke-width="1.2"/>
+                        <!-- Geometric G logo + soft glow -->
+                        <g id="g213-logo-glow" fill="#22B8FF" opacity="0.42" filter="url(#demo-g213-g-glow)">
+                          <path d="M 39 24.7 A 7.8 7.8 0 1 0 39 40.3 L 39 36.8 A 4.3 4.3 0 1 1 39 28.2 Z"/>
+                          <path d="M 39.3 31.4 L 46.6 31.4 L 46.6 38.7 L 43.2 38.7 L 43.2 34.7 L 39.3 34.7 Z"/>
+                        </g>
                         <g id="g213-logo" fill="#22B8FF">
                           <path d="M 39 24.7 A 7.8 7.8 0 1 0 39 40.3 L 39 36.8 A 4.3 4.3 0 1 1 39 28.2 Z"/>
                           <path d="M 39.3 31.4 L 46.6 31.4 L 46.6 38.7 L 43.2 38.7 L 43.2 34.7 L 39.3 34.7 Z"/>
                         </g>
-                        <!-- 5 Zone Underglow Bands -->
-                        <g filter="url(#demo-g213-glow)" opacity="0.34">
-                          <rect id="g213-band-0" x="26" y="45" width="102" height="98" rx="6" fill="#22B8FF"/>
-                          <rect id="g213-band-1" x="130" y="45" width="104" height="98" rx="6" fill="#0EA5E9"/>
-                          <rect id="g213-band-2" x="236" y="45" width="124" height="98" rx="6" fill="#38C6FF"/>
-                          <rect id="g213-band-3" x="364" y="45" width="76" height="98" rx="6" fill="#0284C7"/>
-                          <rect id="g213-band-4" x="442" y="45" width="90" height="98" rx="6" fill="#7DD3FC"/>
+                        <!-- 4 lock LEDs above F9..F12 -->
+                        <circle cx="276" cy="32.5" r="1.45" fill="rgba(236,236,238,0.55)"/>
+                        <circle cx="297" cy="32.5" r="1.45" fill="rgba(236,236,238,0.20)"/>
+                        <circle cx="318" cy="32.5" r="1.45" fill="rgba(236,236,238,0.20)"/>
+                        <circle cx="339" cy="32.5" r="1.45" fill="rgba(236,236,238,0.20)"/>
+                        <!-- Game Mode & Brightness round buttons -->
+                        <circle cx="377.5" cy="32.5" r="5.5" fill="#1A1A1E" stroke="rgba(236,236,238,0.55)" stroke-width="1"/>
+                        <circle cx="421.5" cy="32.5" r="5.5" fill="#1A1A1E" stroke="rgba(236,236,238,0.55)" stroke-width="1"/>
+                        <!-- Media top row: Mute + Volume pill (- / +) -->
+                        <circle cx="453.9" cy="32.5" r="5.5" fill="#1A1A1E" stroke="rgba(236,236,238,0.55)" stroke-width="1"/>
+                        <rect x="472.4" y="27.4" width="54" height="10.2" rx="5.1" fill="#1A1A1E" stroke="rgba(236,236,238,0.55)" stroke-width="1"/>
+                        <line x1="479.4" y1="32.5" x2="484.9" y2="32.5" stroke="rgba(236,236,238,0.38)" stroke-width="1.1" stroke-linecap="round"/>
+                        <line x1="513.9" y1="32.5" x2="519.4" y2="32.5" stroke="rgba(236,236,238,0.38)" stroke-width="1.1" stroke-linecap="round"/>
+                        <line x1="516.65" y1="29.75" x2="516.65" y2="35.25" stroke="rgba(236,236,238,0.38)" stroke-width="1.1" stroke-linecap="round"/>
+                        <!-- 4 round media buttons aligned with F-row -->
+                        <circle cx="453.9" cy="54.6" r="6.3" fill="#1A1A1E" stroke="rgba(236,236,238,0.34)" stroke-width="0.9"/>
+                        <circle cx="475.7" cy="54.6" r="6.3" fill="#1A1A1E" stroke="rgba(236,236,238,0.34)" stroke-width="0.9"/>
+                        <circle cx="497.5" cy="54.6" r="6.3" fill="#1A1A1E" stroke="rgba(236,236,238,0.34)" stroke-width="0.9"/>
+                        <circle cx="519.3" cy="54.6" r="6.3" fill="#1A1A1E" stroke="rgba(236,236,238,0.34)" stroke-width="0.9"/>
+                        <g id="g213-media-dots" fill="#7DD3FC" opacity="0.88">
+                          <circle cx="453.9" cy="54.6" r="1.5"/>
+                          <circle cx="475.7" cy="54.6" r="1.5"/>
+                          <circle cx="497.5" cy="54.6" r="1.5"/>
+                          <circle cx="519.3" cy="54.6" r="1.5"/>
                         </g>
-                        <!-- Stylized Keycaps across 5 zones -->
+                        <!-- 5 Zone Underglow Bands clipped strictly to key clusters -->
+                        <g clip-path="url(#demo-g213-blocks-clip)">
+                          <g filter="url(#demo-g213-glow)" opacity="0.32">
+                            <rect id="g213-band-0" x="21" y="45" width="110" height="101" fill="#22B8FF"/>
+                            <rect id="g213-band-1" x="121" y="45" width="116" height="101" fill="#0EA5E9"/>
+                            <rect id="g213-band-2" x="227" y="45" width="140" height="101" fill="#38C6FF"/>
+                            <rect id="g213-band-3" x="357" y="45" width="90" height="101" fill="#0284C7"/>
+                            <rect id="g213-band-4" x="437" y="45" width="102" height="101" fill="#7DD3FC"/>
+                          </g>
+                        </g>
+                        <!-- Authentic ABNT2 keycaps across 5 zones -->
                         <g id="g213-keys-layer"></g>
-                        <!-- Media buttons top right -->
-                        <circle cx="456" cy="32.5" r="5.5" fill="#1A1A1E" stroke="rgba(236,236,238,0.5)" stroke-width="1"/>
-                        <rect x="475" y="27.4" width="54" height="10.2" rx="5.1" fill="#1A1A1E" stroke="rgba(236,236,238,0.5)" stroke-width="1"/>
                       </svg>
                       <div class="ld-sil-caption">
-                        <span>G213 Prodigy · HID++ direto</span>
+                        <span>Logitech G213 · HID++ direto</span>
                         <span id="g213-preset-label">Preset: Logitech Blue</span>
                       </div>
                     </div>
@@ -3008,9 +3058,9 @@
   });
   document.addEventListener('click', () => { if (tooltipOpen) scheduleHideTooltip(); });
 
-  /* 8. Geracao das teclas do G213 na silhueta SVG (5 zonas) */
+  /* 8. Geracao das teclas ABNT2 do G213 na silhueta SVG (5 zonas) */
   const g213KeysLayer = document.getElementById('g213-keys-layer');
-  const g213KeyEls = [];
+  const g213ZoneKeyLines = [[], [], [], [], []];
   const zBounds = [26, 126, 232, 362, 442, 534];
   function zoneForX(cx) {
     for (let i = 0; i < 5; i += 1) {
@@ -3027,22 +3077,23 @@
     const yRows = [48, 66.5, 82, 97.5, 113, 128.5];
     const rects = [];
 
-    function addRow(xStart, y, widthsU) {
+    function addRow(xStart, y, widthsU, h = rowH) {
       let cx = xStart;
       widthsU.forEach((w) => {
         if (w < 0) {
           cx += (-w) * u;
           return;
         }
-        rects.push([cx, y, w * u - gap, rowH]);
+        rects.push([cx, y, w * u - gap, h]);
         cx += w * u;
       });
     }
 
     addRow(xMain, yRows[0], [1, -1, 1, 1, 1, 1, -0.5, 1, 1, 1, 1, -0.5, 1, 1, 1, 1]);
     addRow(xMain, yRows[1], [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]);
-    addRow(xMain, yRows[2], [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.5]);
-    addRow(xMain, yRows[3], [1.75, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.25]);
+    // ABNT2 rows 2 & 3 leave room for L-shaped Enter
+    addRow(xMain, yRows[2], [1.5, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
+    addRow(xMain, yRows[3], [1.75, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]);
     addRow(xMain, yRows[4], [1.25, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1.75]);
     addRow(xMain, yRows[5], [1.25, 1.25, 1.25, 6.25, 1.25, 1.25, 1.25, 1.25]);
 
@@ -3052,10 +3103,13 @@
 
     const xNum = xNav + 3 * u + 11;
     addRow(xNum, yRows[1], [1, 1, 1, 1]);
-    addRow(xNum, yRows[2], [1, 1, 1, 1]);
-    addRow(xNum, yRows[3], [1, 1, 1, 1]);
-    addRow(xNum, yRows[4], [1, 1, 1, 1]);
-    addRow(xNum, yRows[5], [2, 1, 1]);
+    addRow(xNum, yRows[2], [1, 1, 1]);
+    addRow(xNum, yRows[3], [1, 1, 1]);
+    addRow(xNum, yRows[4], [1, 1, 1]);
+    addRow(xNum, yRows[5], [2, 1]);
+    // Tall numpad '+' and 'Enter'
+    rects.push([xNum + 3 * u, yRows[2], u - gap, (yRows[3] - yRows[2]) + rowH]);
+    rects.push([xNum + 3 * u, yRows[4], u - gap, (yRows[5] - yRows[4]) + rowH]);
 
     const ns = 'http://www.w3.org/2000/svg';
     rects.forEach(([x, y, w, h]) => {
@@ -3066,13 +3120,13 @@
       r.setAttribute('height', h.toFixed(1));
       r.setAttribute('rx', '2');
       r.setAttribute('fill', '#1A1A1E');
-      r.setAttribute('stroke', 'rgba(236,236,238,0.30)');
-      r.setAttribute('stroke-width', '0.7');
+      r.setAttribute('stroke', 'rgba(236,236,238,0.32)');
+      r.setAttribute('stroke-width', '0.75');
       g213KeysLayer.appendChild(r);
 
       const cx = x + w * 0.5;
       const cy = y + h * 0.5;
-      const barW = w > 80 ? 13 : (w > 26 ? 7.5 : 5);
+      const barW = w > 80 ? 13 : (w > 26 ? 7.5 : 5.2);
       const line = document.createElementNS(ns, 'line');
       line.setAttribute('x1', (cx - barW * 0.5).toFixed(1));
       line.setAttribute('y1', cy.toFixed(1));
@@ -3084,8 +3138,45 @@
       line.setAttribute('opacity', '0.9');
       g213KeysLayer.appendChild(line);
 
-      g213KeyEls.push({ line, zone: zoneForX(cx) });
+      g213ZoneKeyLines[zoneForX(cx)].push(line);
     });
+
+    // ABNT2 L-shaped Enter key
+    const ex0 = xMain + 13.5 * u;
+    const ex1 = xMain + 15.0 * u - gap;
+    const exStep = xMain + 13.75 * u;
+    const ey0 = yRows[2];
+    const eyMid = yRows[2] + rowH;
+    const ey1 = yRows[3] + rowH;
+    const enterPath = document.createElementNS(ns, 'path');
+    enterPath.setAttribute(
+      'd',
+      `M ${(ex0 + 2).toFixed(1)} ${ey0.toFixed(1)} L ${(ex1 - 2).toFixed(1)} ${ey0.toFixed(1)} `
+      + `Q ${ex1.toFixed(1)} ${ey0.toFixed(1)}, ${ex1.toFixed(1)} ${(ey0 + 2).toFixed(1)} `
+      + `L ${ex1.toFixed(1)} ${(ey1 - 2).toFixed(1)} Q ${ex1.toFixed(1)} ${ey1.toFixed(1)}, ${(ex1 - 2).toFixed(1)} ${ey1.toFixed(1)} `
+      + `L ${(exStep + 2).toFixed(1)} ${ey1.toFixed(1)} Q ${exStep.toFixed(1)} ${ey1.toFixed(1)}, ${exStep.toFixed(1)} ${(ey1 - 2).toFixed(1)} `
+      + `L ${exStep.toFixed(1)} ${eyMid.toFixed(1)} L ${(ex0 + 2).toFixed(1)} ${eyMid.toFixed(1)} `
+      + `Q ${ex0.toFixed(1)} ${eyMid.toFixed(1)}, ${ex0.toFixed(1)} ${(eyMid - 2).toFixed(1)} `
+      + `L ${ex0.toFixed(1)} ${(ey0 + 2).toFixed(1)} Q ${ex0.toFixed(1)} ${ey0.toFixed(1)}, ${(ex0 + 2).toFixed(1)} ${ey0.toFixed(1)} Z`
+    );
+    enterPath.setAttribute('fill', '#1A1A1E');
+    enterPath.setAttribute('stroke', 'rgba(236,236,238,0.32)');
+    enterPath.setAttribute('stroke-width', '0.75');
+    enterPath.setAttribute('stroke-linejoin', 'round');
+    g213KeysLayer.appendChild(enterPath);
+
+    const ecx = (ex0 + ex1) * 0.5;
+    const enterLine = document.createElementNS(ns, 'line');
+    enterLine.setAttribute('x1', (ecx - 4.5).toFixed(1));
+    enterLine.setAttribute('y1', (ey0 + 6.6).toFixed(1));
+    enterLine.setAttribute('x2', (ecx + 4.5).toFixed(1));
+    enterLine.setAttribute('y2', (ey0 + 6.6).toFixed(1));
+    enterLine.setAttribute('stroke', '#22B8FF');
+    enterLine.setAttribute('stroke-width', '1.35');
+    enterLine.setAttribute('stroke-linecap', 'round');
+    enterLine.setAttribute('opacity', '0.9');
+    g213KeysLayer.appendChild(enterLine);
+    g213ZoneKeyLines[zoneForX(ecx)].push(enterLine);
   })();
 
   /* 9. Simulador das 4 Cenas Reais do LogiDock */
@@ -3135,8 +3226,28 @@
   const g213PresetBtns = Array.from(document.querySelectorAll('#demo-g213-presets .ld-pill-btn'));
   const g213PresetLabel = document.getElementById('g213-preset-label');
   const g213Logo = document.getElementById('g213-logo');
+  const g213LogoGlow = document.getElementById('g213-logo-glow');
+  const g213MediaDots = document.getElementById('g213-media-dots');
   const g213Bands = [0, 1, 2, 3, 4].map((i) => document.getElementById('g213-band-' + i));
   const zSwatches = [0, 1, 2, 3, 4].map((i) => document.getElementById('z-sw-' + i));
+
+  function hslToHex(h, s, l) {
+    const sn = s / 100;
+    const ln = l / 100;
+    const c = (1 - Math.abs(2 * ln - 1)) * sn;
+    const hp = ((h % 360) + 360) % 360 / 60;
+    const x = c * (1 - Math.abs((hp % 2) - 1));
+    let r = 0, g = 0, b = 0;
+    if (hp < 1) { r = c; g = x; }
+    else if (hp < 2) { r = x; g = c; }
+    else if (hp < 3) { g = c; b = x; }
+    else if (hp < 4) { g = x; b = c; }
+    else if (hp < 5) { r = x; b = c; }
+    else { r = c; b = x; }
+    const m = ln - c / 2;
+    const toHex = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0');
+    return '#' + toHex(r) + toHex(g) + toHex(b);
+  }
 
   /* C525 elements */
   const camAfSwitch = document.getElementById('cam-af-switch');
@@ -3240,11 +3351,10 @@
         setG102Color('#A855F7', 1);
         return;
       }
-      const palette = ['#22B8FF', '#38D9A9', '#A855F7', '#EC4899', '#F59E0B', '#38C6FF'];
       const start = performance.now();
       const tick = (now) => {
-        const idx = Math.floor(((now - start) / 420) % palette.length);
-        setG102Color(palette[idx], 1);
+        const hue = ((now - start) * 0.085 + 200) % 360;
+        setG102Color(hslToHex(hue, 95, 58), 1);
         rgbLoopId = requestAnimationFrame(tick);
       };
       rgbLoopId = requestAnimationFrame(tick);
@@ -3253,16 +3363,16 @@
       if (prefersReduced) {
         brightFill.style.width = '70%';
         brightThumb.style.left = '70%';
-        setG102Color('#38D9A9', 0.85);
+        setG102Color('#22B8FF', 0.85);
         return;
       }
       const start = performance.now();
       const tick = (now) => {
-        const phase = (Math.sin((now - start) / 380) + 1) * 0.5;
-        const pct = Math.round(25 + phase * 75);
+        const phase = (Math.sin((now - start) / 420) + 1) * 0.5;
+        const pct = Math.round(24 + phase * 76);
         brightFill.style.width = pct + '%';
         brightThumb.style.left = pct + '%';
-        setG102Color('#38D9A9', 0.28 + phase * 0.72);
+        setG102Color('#22B8FF', 0.25 + phase * 0.75);
         rgbLoopId = requestAnimationFrame(tick);
       };
       rgbLoopId = requestAnimationFrame(tick);
@@ -3270,14 +3380,18 @@
   }
 
   function applyG213Zones(colors, labelText) {
-    colors.forEach((hex, idx) => {
+    for (let idx = 0; idx < 5; idx += 1) {
+      const hex = colors[idx];
       g213Bands[idx].setAttribute('fill', hex);
       zSwatches[idx].style.backgroundColor = hex;
-    });
+      const lines = g213ZoneKeyLines[idx];
+      for (let j = 0; j < lines.length; j += 1) {
+        lines[j].setAttribute('stroke', hex);
+      }
+    }
     g213Logo.setAttribute('fill', colors[0]);
-    g213KeyEls.forEach((item) => {
-      item.line.setAttribute('stroke', colors[item.zone]);
-    });
+    if (g213LogoGlow) g213LogoGlow.setAttribute('fill', colors[0]);
+    if (g213MediaDots) g213MediaDots.setAttribute('fill', colors[4]);
     if (labelText) g213PresetLabel.textContent = 'Preset: ' + labelText;
   }
 
@@ -3290,11 +3404,16 @@
 
     if (wave && key === 'rainbow' && !prefersReduced) {
       const start = performance.now();
-      const base = G213_PRESETS.rainbow.zones;
+      let lastStep = -1;
       const tick = (now) => {
-        const shift = Math.floor((now - start) / 280);
-        const rotated = base.map((_, i) => base[(i + shift) % base.length]);
-        applyG213Zones(rotated, 'Arco-íris (onda)');
+        // ~30fps smooth continuous HSV wave across all 5 zones (zero jump, 100% synced)
+        const step = Math.floor((now - start) / 33);
+        if (step !== lastStep) {
+          lastStep = step;
+          const baseHue = ((now - start) * 0.09) % 360;
+          const smoothZones = [0, 1, 2, 3, 4].map((i) => hslToHex(baseHue - i * 48, 92, 58));
+          applyG213Zones(smoothZones, 'Arco-íris (onda)');
+        }
         g213WaveId = requestAnimationFrame(tick);
       };
       g213WaveId = requestAnimationFrame(tick);
@@ -3343,17 +3462,17 @@
     if (kind === 'mouse') {
       navMouse.classList.add('active');
       viewMouse.classList.add('active');
-      headerTitle.textContent = 'Logitech G102 LIGHTSYNC';
+      headerTitle.textContent = 'Logitech G102';
       headerBadge.textContent = 'ratbagd · 1000 Hz';
     } else if (kind === 'kbd') {
       navKbd.classList.add('active');
       viewKbd.classList.add('active');
-      headerTitle.textContent = 'Logitech G213 Prodigy';
+      headerTitle.textContent = 'Logitech G213';
       headerBadge.textContent = 'HID++ · 5 Zonas RGB';
     } else {
       navCam.classList.add('active');
       viewCam.classList.add('active');
-      headerTitle.textContent = 'Webcam Logitech C525';
+      headerTitle.textContent = 'Webcam C525';
       headerBadge.textContent = 'V4L2 · 17 controles';
     }
   }
@@ -3376,58 +3495,70 @@
     if (idx === 0) {
       switchDeviceView('mouse');
       setG102RgbMode('azul');
-      setDpi(1100, false);
-      showOsd('1100 DPI · Estágio 1', 1000);
-      at(1150, () => {
-        setDpi(2300, true);
-        showOsd('2300 DPI · Valor exato', 1400);
-      });
-      at(3400, () => {
-        setDpi(3200, false);
-        showOsd('3200 DPI · 1000 Hz', 1300);
-      });
+      setDpi(playing ? 1100 : 2300, false);
+      if (playing) {
+        showOsd('1100 DPI · Estágio 1', 1000);
+        at(1150, () => {
+          setDpi(2300, true);
+          showOsd('2300 DPI · Valor exato', 1400);
+        });
+        at(3400, () => {
+          setDpi(3200, false);
+          showOsd('3200 DPI · 1000 Hz', 1300);
+        });
+      }
     } else if (idx === 1) {
       switchDeviceView('mouse');
       setDpi(2300, false);
-      setG102RgbMode('azul');
-      showOsd('LIGHTSYNC · Azul G', 1000);
-      at(1250, () => {
+      if (playing) {
+        setG102RgbMode('azul');
+        showOsd('LIGHTSYNC · Azul G', 1000);
+        at(1250, () => {
+          setG102RgbMode('ciclo');
+          showOsd('LIGHTSYNC · Ciclo de cores', 1400);
+        });
+        at(3350, () => {
+          setG102RgbMode('respiracao');
+          showOsd('LIGHTSYNC · Respiração', 1400);
+        });
+      } else {
         setG102RgbMode('ciclo');
-        showOsd('LIGHTSYNC · Ciclo de cores', 1400);
-      });
-      at(3350, () => {
-        setG102RgbMode('respiracao');
-        showOsd('LIGHTSYNC · Respiração', 1400);
-      });
+      }
     } else if (idx === 2) {
       switchDeviceView('kbd');
-      setG213Preset('blue', false);
-      showOsd('G213 · Logitech Blue', 1000);
-      at(1200, () => {
+      if (playing) {
+        setG213Preset('blue', false);
+        showOsd('G213 · Logitech Blue', 1000);
+        at(1200, () => {
+          setG213Preset('rainbow', true);
+          showOsd('G213 · Onda Arco-íris', 1400);
+        });
+        at(3400, () => {
+          setG213Preset('fire', false);
+          showOsd('G213 · Fogo', 1000);
+        });
+        at(4450, () => {
+          setG213Preset('neon', false);
+          showOsd('G213 · Neon', 1000);
+        });
+      } else {
         setG213Preset('rainbow', true);
-        showOsd('G213 · Onda Arco-íris', 1400);
-      });
-      at(3100, () => {
-        setG213Preset('fire', false);
-        showOsd('G213 · Fogo', 1000);
-      });
-      at(4250, () => {
-        setG213Preset('neon', false);
-        showOsd('G213 · Neon', 1000);
-      });
+      }
     } else if (idx === 3) {
       switchDeviceView('cam');
       setCamFocus(true, 42);
       setCamZoom(1, 50);
-      showOsd('C525 · Auto Focus ON · 1x', 1100);
-      at(1300, () => {
-        setCamFocus(false, 68);
-        showOsd('V4L2 · Foco manual liberado', 1300);
-      });
-      at(3100, () => {
-        setCamZoom(3, 74);
-        showOsd('Zoom 3x · Pan/Tilt ativos', 1500);
-      });
+      if (playing) {
+        showOsd('C525 · Auto Focus ON · 1x', 1100);
+        at(1300, () => {
+          setCamFocus(false, 68);
+          showOsd('V4L2 · Foco manual liberado', 1300);
+        });
+        at(3100, () => {
+          setCamZoom(3, 74);
+          showOsd('Zoom 3x · Pan/Tilt ativos', 1500);
+        });
+      }
     }
 
     if (playing) {
