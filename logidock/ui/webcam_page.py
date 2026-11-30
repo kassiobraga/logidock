@@ -94,7 +94,8 @@ class WebcamPage(Gtk.Box):
     """Página de configuração V4L2 em tempo real para a Webcam Logitech C525."""
 
     def __init__(self, cam: WebcamDevice, dark: bool, on_notify: Callable[[str], None]):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        self.set_vexpand(True)
         self.cam = cam
         self._dark = dark
         self.on_notify = on_notify
@@ -108,22 +109,9 @@ class WebcamPage(Gtk.Box):
         self._sync_control_sensitivity()
 
     def _build_hero(self) -> None:
-        hero = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=20)
-        hero.add_css_class("cartao-hero")
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
 
-        stage = Gtk.Box()
-        stage.add_css_class("stage-box")
-        stage.set_valign(Gtk.Align.CENTER)
-        self._preview = SvgPreview(
-            svg_c525(active=True, dark=self._dark),
-            content_width=190,
-            content_height=134,
-        )
-        stage.append(self._preview)
-        hero.append(stage)
-
-        info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        info.set_valign(Gtk.Align.CENTER)
+        info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         info.set_hexpand(True)
 
         title = Gtk.Label(label=self.cam.name, xalign=0)
@@ -133,9 +121,10 @@ class WebcamPage(Gtk.Box):
         sub = Gtk.Label(label=f"{self.cam.path} · driver {self.cam.driver}", xalign=0)
         sub.add_css_class("subtitulo-discreto")
         info.append(sub)
+        header.append(info)
 
         chips = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        chips.set_margin_top(4)
+        chips.set_valign(Gtk.Align.CENTER)
 
         c1 = Gtk.Label(label=f"{len(self.cam.controls)} controles V4L2")
         c1.add_css_class("pill-accent")
@@ -145,16 +134,67 @@ class WebcamPage(Gtk.Box):
         c2.add_css_class("pill-chip")
         chips.append(c2)
 
-        info.append(chips)
-        hero.append(info)
-
         reset_btn = Gtk.Button(label="Restaurar padrões")
         reset_btn.add_css_class("pill-btn")
         reset_btn.set_valign(Gtk.Align.CENTER)
         reset_btn.connect("clicked", self._on_reset)
-        hero.append(reset_btn)
+        chips.append(reset_btn)
 
-        self.append(hero)
+        header.append(chips)
+        self.append(header)
+
+        split = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
+        split.set_hexpand(True)
+        split.set_vexpand(True)
+
+        sil_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        sil_card.add_css_class("cartao-hero")
+        sil_card.set_size_request(256, -1)
+        sil_card.set_vexpand(True)
+
+        stage = Gtk.Box()
+        stage.add_css_class("stage-box")
+        stage.set_vexpand(True)
+        stage.set_hexpand(True)
+        stage.set_halign(Gtk.Align.FILL)
+        stage.set_valign(Gtk.Align.FILL)
+
+        self._preview = SvgPreview(
+            svg_c525(active=True, dark=self._dark),
+            content_width=206,
+            content_height=146,
+        )
+        self._preview.set_halign(Gtk.Align.CENTER)
+        self._preview.set_valign(Gtk.Align.CENTER)
+        self._preview.set_vexpand(True)
+        self._preview.set_hexpand(True)
+        stage.append(self._preview)
+        sil_card.append(stage)
+
+        caption = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        cap_left = Gtk.Label(label=f"C525 · {self.cam.path}", xalign=0)
+        cap_left.add_css_class("subtitulo-discreto")
+        cap_left.set_hexpand(True)
+        caption.append(cap_left)
+
+        cap_right = Gtk.Label(label="LED Âmbar", xalign=1)
+        cap_right.add_css_class("subtitulo-discreto")
+        caption.append(cap_right)
+        sil_card.append(caption)
+
+        split.append(sil_card)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_hexpand(True)
+        scroll.set_vexpand(True)
+
+        self._controls_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        self._controls_box.set_margin_end(4)
+        scroll.set_child(self._controls_box)
+
+        split.append(scroll)
+        self.append(split)
 
     def _build_control_cards(self) -> None:
         image_set = set(IMAGE_CTRL_ORDER)
@@ -177,13 +217,13 @@ class WebcamPage(Gtk.Box):
         extra_ctrls = [c for c in self.cam.controls if c.name not in known_set]
 
         if image_ctrls:
-            self.append(self._make_group_card("Imagem e Iluminação", image_ctrls))
+            self._controls_box.append(self._make_group_card("Imagem e Iluminação", image_ctrls))
         if optics_ctrls:
-            self.append(self._make_group_card("Cor, Exposição e Foco", optics_ctrls))
+            self._controls_box.append(self._make_group_card("Cor, Exposição e Foco", optics_ctrls))
         if ptz_ctrls:
-            self.append(self._make_group_card("Enquadramento (Pan / Tilt / Zoom)", ptz_ctrls))
+            self._controls_box.append(self._make_group_card("Enquadramento (Pan / Tilt / Zoom)", ptz_ctrls))
         if extra_ctrls:
-            self.append(self._make_group_card("Outros Controles", extra_ctrls))
+            self._controls_box.append(self._make_group_card("Outros Controles", extra_ctrls))
 
     def _make_group_card(self, heading: str, ctrls: List[WebcamControl]) -> Gtk.Box:
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)

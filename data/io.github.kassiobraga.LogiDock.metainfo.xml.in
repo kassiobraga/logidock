@@ -18,6 +18,11 @@
     <name>Kassio Braga</name>
   </developer>
   <releases>
+    <release version="0.3.1" date="2026-11-30">
+      <description>
+        <p>Novo layout dividido em 2 colunas para o Mouse G102 e a Webcam C525 (painel fixo com silhueta à esquerda e coluna rolável de controles à direita), mantendo o Teclado G213 em largura total.</p>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-11-30">
       <description>
         <p>Nova identidade visual Azul Logitech (#22B8FF no modo Escuro e #0284C7 no Claro), novo ícone oficial Dock Modular com dial de controle, marca LogiDock limpa na barra superior, versão discreta no rodapé da barra lateral e site animado no GitHub Pages.</p>

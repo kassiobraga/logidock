@@ -55,7 +55,8 @@ def _nearest_dpi(target: int, allowed: List[int]) -> int:
 
 class MousePage(Gtk.Box):
     def __init__(self, mouse: MouseDevice, dark: bool, on_notify: Callable[[str], None]):
-        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        self.set_vexpand(True)
         self.mouse = mouse
         self._dark = dark
         self.on_notify = on_notify
@@ -94,27 +95,9 @@ class MousePage(Gtk.Box):
         self.connect("destroy", self._on_unmap)
 
     def _build_hero(self) -> None:
-        hero = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=20)
-        hero.add_css_class("cartao-hero")
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
 
-        stage = Gtk.Box()
-        stage.add_css_class("stage-box")
-        stage.set_valign(Gtk.Align.CENTER)
-        self._preview = SvgPreview(
-            svg_g102(
-                led_hex=_rgb_to_hex(self._led_rgb),
-                led_on=(self._led_mode != 0),
-                dark=self._dark,
-                brightness=self._led_brightness / 255.0,
-            ),
-            content_width=136,
-            content_height=166,
-        )
-        stage.append(self._preview)
-        hero.append(stage)
-
-        info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-        info.set_valign(Gtk.Align.CENTER)
+        info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
         info.set_hexpand(True)
 
         title = Gtk.Label(label=self.mouse.name, xalign=0)
@@ -127,9 +110,10 @@ class MousePage(Gtk.Box):
         subtitle = Gtk.Label(label=" · ".join(sub_parts), xalign=0)
         subtitle.add_css_class("subtitulo-discreto")
         info.append(subtitle)
+        header.append(info)
 
         chips = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        chips.set_margin_top(6)
+        chips.set_valign(Gtk.Align.CENTER)
 
         active_dpi = self._selected_res.dpi if self._selected_res else 1600
         self._dpi_badge = Gtk.Label(label=f"{active_dpi} DPI")
@@ -144,9 +128,67 @@ class MousePage(Gtk.Box):
         self._led_badge.add_css_class("pill-chip")
         chips.append(self._led_badge)
 
-        info.append(chips)
-        hero.append(info)
-        self.append(hero)
+        header.append(chips)
+        self.append(header)
+
+        split = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=16)
+        split.set_hexpand(True)
+        split.set_vexpand(True)
+
+        sil_card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        sil_card.add_css_class("cartao-hero")
+        sil_card.set_size_request(256, -1)
+        sil_card.set_vexpand(True)
+
+        stage = Gtk.Box()
+        stage.add_css_class("stage-box")
+        stage.set_vexpand(True)
+        stage.set_hexpand(True)
+        stage.set_halign(Gtk.Align.FILL)
+        stage.set_valign(Gtk.Align.FILL)
+
+        self._preview = SvgPreview(
+            svg_g102(
+                led_hex=_rgb_to_hex(self._led_rgb),
+                led_on=(self._led_mode != 0),
+                dark=self._dark,
+                brightness=self._led_brightness / 255.0,
+            ),
+            content_width=196,
+            content_height=242,
+        )
+        self._preview.set_halign(Gtk.Align.CENTER)
+        self._preview.set_valign(Gtk.Align.CENTER)
+        self._preview.set_vexpand(True)
+        self._preview.set_hexpand(True)
+        stage.append(self._preview)
+        sil_card.append(stage)
+
+        caption = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        cap_left = Gtk.Label(label="G102 · LIGHTSYNC", xalign=0)
+        cap_left.add_css_class("subtitulo-discreto")
+        cap_left.set_hexpand(True)
+        caption.append(cap_left)
+
+        init_hex = _rgb_to_hex(self._led_rgb).upper() if self._led_mode != 0 else "Desligado"
+        self._sil_color_lbl = Gtk.Label(label=init_hex, xalign=1)
+        self._sil_color_lbl.add_css_class("subtitulo-discreto")
+        caption.append(self._sil_color_lbl)
+        sil_card.append(caption)
+
+        split.append(sil_card)
+
+        scroll = Gtk.ScrolledWindow()
+        scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroll.set_hexpand(True)
+        scroll.set_vexpand(True)
+
+        self._controls_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        self._controls_box.set_margin_end(4)
+        scroll.set_child(self._controls_box)
+
+        split.append(scroll)
+        self.append(split)
 
     def _build_dpi_card(self) -> None:
         card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
@@ -226,7 +268,7 @@ class MousePage(Gtk.Box):
             self._set_dpi_controls(self._selected_res.dpi)
             card.append(edit_row)
 
-        self.append(card)
+        self._controls_box.append(card)
 
     def _set_dpi_controls(self, dpi: int) -> None:
         self._syncing_dpi = True
@@ -267,7 +309,7 @@ class MousePage(Gtk.Box):
             rate_box.append(btn)
             self._rate_buttons.append((rate, btn))
         perf_card.append(rate_box)
-        self.append(perf_card)
+        self._controls_box.append(perf_card)
 
         if not self._led:
             return
@@ -320,14 +362,23 @@ class MousePage(Gtk.Box):
         self._color_btn.connect("notify::rgba", self._on_color_changed)
         self._color_section.append(self._color_btn)
 
-        swatches = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-        swatches.set_hexpand(True)
+        swatches = Gtk.FlowBox()
+        swatches.set_selection_mode(Gtk.SelectionMode.NONE)
         swatches.set_homogeneous(True)
+        swatches.set_min_children_per_line(2)
+        swatches.set_max_children_per_line(6)
+        swatches.set_column_spacing(6)
+        swatches.set_row_spacing(6)
+        swatches.set_hexpand(True)
+        swatches.set_valign(Gtk.Align.CENTER)
         for label, rgb in QUICK_COLORS:
             b = Gtk.Button(label=label)
             b.add_css_class("pill-btn")
             b.connect("clicked", self._on_quick_color_clicked, rgb, label)
             swatches.append(b)
+            child = b.get_parent()
+            if child is not None:
+                child.set_focusable(False)
         self._color_section.append(swatches)
         rgb_card.append(self._color_section)
 
@@ -372,7 +423,7 @@ class MousePage(Gtk.Box):
         self._speed_row.append(self._speed_val)
         rgb_card.append(self._speed_row)
 
-        self.append(rgb_card)
+        self._controls_box.append(rgb_card)
         self._sync_rgb_visibility()
 
     def _sync_rgb_visibility(self) -> None:
@@ -393,15 +444,24 @@ class MousePage(Gtk.Box):
         else:
             self._render_static_preview()
 
-    def _render_static_preview(self) -> None:
-        bright_norm = max(0.0, min(1.0, self._led_brightness / 255.0))
+    def _render_preview(self, rgb: tuple[int, int, int], led_on: bool, brightness: float) -> None:
+        hex_str = _rgb_to_hex(rgb).upper()
         self._preview.set_svg(
             svg_g102(
-                led_hex=_rgb_to_hex(self._led_rgb),
-                led_on=(self._led_mode != 0),
+                led_hex=hex_str,
+                led_on=led_on,
                 dark=self._dark,
-                brightness=bright_norm,
+                brightness=brightness,
             )
+        )
+        self._sil_color_lbl.set_label(hex_str if led_on else "Desligado")
+
+    def _render_static_preview(self) -> None:
+        bright_norm = max(0.0, min(1.0, self._led_brightness / 255.0))
+        self._render_preview(
+            self._led_rgb,
+            led_on=(self._led_mode != 0),
+            brightness=bright_norm,
         )
 
     def _on_anim_tick(self) -> bool:
@@ -418,16 +478,12 @@ class MousePage(Gtk.Box):
             # Ciclo de cores: rotaciona matiz HSV suavemente
             r_f, g_f, b_f = colorsys.hsv_to_rgb(phase, 0.92, 1.0)
             rgb = (int(r_f * 255), int(g_f * 255), int(b_f * 255))
-            self._preview.set_svg(
-                svg_g102(led_hex=_rgb_to_hex(rgb), led_on=True, dark=self._dark, brightness=max_bright)
-            )
+            self._render_preview(rgb, led_on=True, brightness=max_bright)
         elif self._led_mode == 3:
             # Respiração: pulso senoidal suave entre 12% e o brilho escolhido
             wave = 0.5 - 0.5 * math.cos(phase * 2.0 * math.pi)
             cur_bright = max_bright * (0.12 + 0.88 * wave)
-            self._preview.set_svg(
-                svg_g102(led_hex=_rgb_to_hex(self._led_rgb), led_on=True, dark=self._dark, brightness=cur_bright)
-            )
+            self._render_preview(self._led_rgb, led_on=True, brightness=cur_bright)
         return True
 
     def _on_map(self, _w) -> None:

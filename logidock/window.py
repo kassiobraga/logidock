@@ -22,8 +22,8 @@ class LogiDockWindow(Adw.ApplicationWindow):
         super().__init__(application=app)
         self._dark = dark
         self.set_title(APP_NAME)
-        self.set_default_size(980, 820)
-        self.set_size_request(780, 500)
+        self.set_default_size(1120, 760)
+        self.set_size_request(860, 520)
 
         self._pages: Dict[str, Gtk.Widget] = {}
         self._sidebar_icons: List[Tuple[str, str, SvgPreview]] = []
@@ -117,21 +117,17 @@ class LogiDockWindow(Adw.ApplicationWindow):
         self._stack.set_hexpand(True)
         self._stack.set_vexpand(True)
 
-        content_scroll = Gtk.ScrolledWindow()
-        content_scroll.set_hexpand(True)
-        content_scroll.set_vexpand(True)
-        content_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
-
         clamp = Adw.Clamp()
-        clamp.set_maximum_size(760)
-        clamp.set_margin_top(22)
-        clamp.set_margin_bottom(24)
-        clamp.set_margin_start(24)
-        clamp.set_margin_end(24)
+        clamp.set_maximum_size(980)
+        clamp.set_margin_top(20)
+        clamp.set_margin_bottom(20)
+        clamp.set_margin_start(22)
+        clamp.set_margin_end(22)
+        clamp.set_hexpand(True)
+        clamp.set_vexpand(True)
         clamp.set_child(self._stack)
 
-        content_scroll.set_child(clamp)
-        body.append(content_scroll)
+        body.append(clamp)
 
         self.refresh_devices()
 
@@ -165,6 +161,7 @@ class LogiDockWindow(Adw.ApplicationWindow):
         title: str,
         subtitle: str,
         page: Gtk.Widget,
+        scrollable: bool = False,
     ) -> None:
         row = Gtk.ListBoxRow()
         row.device_key = key  # type: ignore[attr-defined]
@@ -198,7 +195,15 @@ class LogiDockWindow(Adw.ApplicationWindow):
         row.set_child(box)
 
         self._listbox.append(row)
-        self._stack.add_named(page, key)
+        if scrollable:
+            scroll = Gtk.ScrolledWindow()
+            scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scroll.set_hexpand(True)
+            scroll.set_vexpand(True)
+            scroll.set_child(page)
+            self._stack.add_named(scroll, key)
+        else:
+            self._stack.add_named(page, key)
         self._pages[key] = page
 
     def refresh_devices(self) -> None:
@@ -208,7 +213,7 @@ class LogiDockWindow(Adw.ApplicationWindow):
                 break
             self._listbox.remove(row)
 
-        for child in list(self._pages.values()):
+        while child := self._stack.get_first_child():
             self._stack.remove(child)
         self._pages.clear()
         self._sidebar_icons.clear()
@@ -225,13 +230,14 @@ class LogiDockWindow(Adw.ApplicationWindow):
                 mouse.name,
                 f"{active_dpi} DPI · {mouse.report_rate} Hz",
                 page,
+                scrollable=False,
             )
 
         if discovered.keyboard is not None:
             kb = discovered.keyboard
             page = KeyboardPage(kb, self._dark, self.notify)
             status = "5 zonas RGB" if kb.writable else "Precisa regra udev"
-            self._add_sidebar_item("kb-g213", "keyboard", kb.name, status, page)
+            self._add_sidebar_item("kb-g213", "keyboard", kb.name, status, page, scrollable=True)
 
         for i, cam in enumerate(discovered.webcams):
             page = WebcamPage(cam, self._dark, self.notify)
@@ -241,6 +247,7 @@ class LogiDockWindow(Adw.ApplicationWindow):
                 cam.name,
                 f"{len(cam.controls)} controles",
                 page,
+                scrollable=False,
             )
 
         first = self._listbox.get_row_at_index(0)
